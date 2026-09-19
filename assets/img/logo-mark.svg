@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 232">
+  <g fill="none" stroke="#000" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 104 C24 46 70 18 120 18 C170 18 216 46 216 104 Q216 115 205 115 H35 Q24 115 24 104 Z"/>
+    <path d="M50 74 Q58 48 88 38"/>
+    <path d="M20 132 q12.5 13 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0"/>
+    <path d="M28 150 Q24 150 24 158 V168 Q24 180 36 180 H204 Q216 180 216 168 V158 Q216 150 212 150 Z"/>
+    <path d="M60 160 h22 M124 164 h28"/>
+    <path d="M26 192 H214 Q214 216 188 216 H52 Q26 216 26 192 Z"/>
+  </g>
+  <g fill="#000">
+    <ellipse cx="96" cy="74" rx="7.5" ry="10"/>
+    <ellipse cx="144" cy="74" rx="7.5" ry="10"/>
+    <ellipse cx="78" cy="42" rx="6" ry="3.2" transform="rotate(-22 78 42)"/>
+    <ellipse cx="120" cy="34" rx="6" ry="3.2"/>
+    <ellipse cx="162" cy="42" rx="6" ry="3.2" transform="rotate(22 162 42)"/>
+    <ellipse cx="186" cy="72" rx="6" ry="3.2" transform="rotate(40 186 72)"/>
+    <ellipse cx="54" cy="96" rx="6" ry="3.2" transform="rotate(-10 54 96)"/>
+    <ellipse cx="186" cy="98" rx="6" ry="3.2" transform="rotate(12 186 98)"/>
+  </g>
+  <path d="M104 90 Q120 106 136 90" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/>
+</svg>
