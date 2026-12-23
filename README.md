@@ -1,28 +1,28 @@
-# Patty Gang
+# Only Buns
 
-Website for **Patty Gang**, a smash-burger shop. It's a sister build of the *Kids from the block* site, using the same engine with a neon-diner / street-grill theme.
+Website for **Only Buns**, a smashed-burger shop at Λεωφ. 28ης Οκτωβρίου 34, Νίκαια (211 110 4463). It's a sister build of the *Kids from the block* site, using the same engine with a neon-diner / 90s-arcade theme.
 
 It's a static single page with no build step. Plain HTML/CSS/JS, plus GSAP, Lenis and Lucide from CDNs.
 
 ## Features
-- Fire-up hero with rising grill embers, a neon burger sign with chasing bulbs, a spinning rating badge and delivery tickers
-- A scroll-driven "Anatomy of a smash" scene where a 10-layer burger explodes into labelled parts
-- A filterable, searchable menu of 31 collectible cards: smash burgers, signature stacks, chicken, veggie, sides, shakes and drinks
-- Grill Station modal with a heat/doneness knob, bun and milk orbits, combo toggle, power-ups, "hold it" removals, notes and a live price
-- An order drawer with delivery/take-away, a free-delivery tracker, and a WhatsApp order formatted in Greek (or call / copy)
-- A delivery-zone map, opening hours with a live open/closed status (handles past-midnight closing), Instagram and e-food links
-- Mobile bottom dock, reduced-motion support, and optional grill-sizzle sound
+- Hero with rising embers, a neon burger sign with chasing bulbs, a spinning rating badge and tickers
+- A scroll-driven "Anatomy of a boss" scene where the Dr. Neo Beef Burger comes apart into nine labelled layers
+- A filterable, searchable menu of 37 cards: burgers, starters, salads, dips, soft drinks and beers
+- Build station modal with paid extras, "hold it" removals, notes and a live price
+- An order tray with delivery / take-away. Without a WhatsApp number, take-away orders go by phone and delivery goes through e-food; with one, the order is sent as a WhatsApp message in Greek
+- A map card, opening hours with a live open/closed status, Instagram, e-food and Wolt links
+- Mobile bottom dock, reduced-motion support, and optional sound
 
 ## Editing the menu & shop details
 Everything editable lives in **`assets/js/menu-data.js`**:
-- `SHOP_CONFIG`: name, phone, WhatsApp number, address, rating, min order, delivery fee, free-delivery threshold, hours, Instagram, e-food link
-- `SHOP_OPTIONS`: customization groups and surcharges
+- `SHOP_CONFIG`: name, phone, WhatsApp number, address, rating, delivery terms, hours, Instagram, e-food and Wolt links
+- `SHOP_OPTIONS`: paid extras per burger
 - `SHOP_MENU`: products (name, price, description, tags, illustration recipe, options)
 
-Phone, address, area, rating, delivery time and minimum order are filled into the page from `SHOP_CONFIG`, so you only change them once.
-The brand name also appears as text in `index.html` (title, meta tags, hero, footer) and in the logo/OG artwork.
+The brand name, address and phone also appear in `index.html` (title, meta tags, JSON-LD, hero, footer), and the name is in `assets/img/og.jpg`.
 
-**Every business detail is a placeholder.** Lines marked `// VERIFY` must be confirmed before launch: name, address, phone/WhatsApp, rating & review count, prices, hours, delivery fee, Instagram handle and e-food URL.
+## Where the data comes from
+Menu, prices, extras and rating come from the shop's public Wolt listing (December 2026), so they can differ from e-food or in-store prices. Lines marked `// VERIFY` still need the shop's confirmation: opening hours, WhatsApp number, and own-delivery minimum and fees. Wolt's six combo deals are left out because their listed prices don't show the advertised discount.
 
 ## Assets
 - `assets/img/logo-mark.svg`: line-art burger mascot, used as a CSS mask (preloader, nav, sign, footer)

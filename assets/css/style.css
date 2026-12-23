@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Patty Gang — neon diner × street grill
+   Only Buns — neon diner × 90s arcade
    Plain CSS, no framework. Components are sticker-style: thick ink outlines,
    hard offset shadows, flat condiment colours.
    ========================================================================== */
@@ -676,6 +676,7 @@ html.js .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none;
 .drawer .btn-icon { --shadow-c: var(--ketchup); }
 .drawer-steps { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 22px 14px; }
 .drawer-steps span { display: flex; align-items: center; gap: 6px; padding-top: 8px; border-top: 3px solid rgba(255, 244, 224, .16); font: 700 .6rem/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 244, 224, .5); transition: color .3s, border-color .3s; }
+.drawer-steps.is-short { grid-template-columns: repeat(2, 1fr); }
 .drawer-steps span.is-on { color: var(--mustard); border-color: var(--mustard); }
 .drawer-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px 20px; }
 .drawer-foot { position: relative; padding: 16px 22px 20px; border-top: 1.5px solid rgba(255, 244, 224, .14); background: rgba(20, 12, 8, .45); }
@@ -729,6 +730,7 @@ html.js .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none;
 .foot-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 .foot-actions.three { grid-template-columns: 1fr; }
 .foot-actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.foot-actions .row--one { grid-template-columns: 1fr; }
 
 .form { display: grid; gap: 12px; }
 .form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -745,6 +747,7 @@ html.js .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none;
 .check { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: rgba(255, 244, 224, .75); cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--mustard); }
 .form-section-title { margin: 8px 0 0; font: 700 .66rem/1 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mustard); }
+.handoff { margin: 0; font-size: .92rem; line-height: 1.5; color: rgba(255, 244, 224, .8); }
 .preview { margin-top: 4px; border: 1.5px dashed rgba(255, 244, 224, .25); border-radius: 14px; }
 .preview summary { padding: 12px 14px; cursor: pointer; font: 700 .68rem/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 244, 224, .75); }
 .preview pre { margin: 0; padding: 0 14px 14px; white-space: pre-wrap; word-break: break-word; font: 500 .78rem/1.5 var(--f-mono); color: rgba(255, 244, 224, .85); }
@@ -832,11 +835,17 @@ legend.opt-head + * { clear: both; }
   .modal-head { display: none; }
   .modal-scroll { padding: 0 18px 18px; }
   .modal-foot { padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .modal-foot .btn { min-width: 0; padding-inline: 1em; }
   .drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100svh - 24px); border-radius: 28px 28px 0 0; border-bottom: 0; transform: translateY(105%); box-shadow: 0 0 0 3px var(--ink), 0 -10px 60px rgba(230, 51, 38, .45); }
 }
 @media (max-width: 767px) { .anatomy-sticky { padding-bottom: 104px; } .anatomy-progress { bottom: 96px; } }
 @media (max-width: 640px) {
   :root { --nav-h: 66px; }
+  .modal-foot { gap: 10px; }
+  .modal-foot .btn--lg { font-size: .82rem; }
+  .modal-foot .btn--lg svg { display: none; }
+  .radar-label { width: min-content; min-width: 132px; white-space: normal; }
+  .layer-label span { max-width: 172px; }
   .hero { padding-top: calc(var(--nav-h) + 22px); }
   .hero-title { font-size: clamp(3rem, 17vw, 5.6rem); }
   .hero-title .line-2 { font-size: .44em; }

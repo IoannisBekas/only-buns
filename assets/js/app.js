@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Patty Gang — app
-   Cart state, grill station, WhatsApp checkout, scroll scenes, cursor, audio.
+   Only Buns — app
+   Cart state, build station, checkout (WhatsApp, or phone + e-food when no number is set), scroll scenes, cursor, audio.
    ========================================================================== */
 (() => {
   'use strict';
@@ -9,6 +9,8 @@
   const CATS = window.SHOP_CATEGORIES;
   const OPTS = window.SHOP_OPTIONS;
   const MENU = window.SHOP_MENU;
+  const hasWA = !!CFG.whatsapp;            // no number → pickup by phone, delivery through e-food
+  const known = (v) => v !== null && v !== undefined && v !== '';
   const Art = window.Art;
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -40,12 +42,12 @@
 
   /* ------------------------------------------------------------------ data */
   const CARD_BG = {
-    smash: ['#FFC526', '#45D0C0', '#FF9EC4'],
-    stacks: ['#FF8A1F', '#45D0C0', '#FFC526', '#FF9EC4'],
-    chicken: ['#45D0C0', '#FFC526', '#FF9EC4'],
-    green: ['#6CCB4E', '#FFC526', '#45D0C0'],
-    sides: ['#45D0C0', '#FFC526', '#FF9EC4', '#6CCB4E'],
-    shakes: ['#FFC526', '#FF9EC4', '#45D0C0', '#FF8A1F'],
+    burgers: ['#FFC526', '#45D0C0', '#FF9EC4', '#6CCB4E', '#FF8A1F'],
+    starters: ['#45D0C0', '#FFC526', '#FF9EC4', '#6CCB4E'],
+    salads: ['#FFC526', '#45D0C0'],
+    dips: ['#FF9EC4', '#45D0C0', '#FFC526', '#6CCB4E'],
+    drinks: ['#FFC526', '#45D0C0', '#FF9EC4', '#6CCB4E'],
+    beers: ['#45D0C0', '#FF9EC4', '#6CCB4E', '#FF8A1F'],
   };
   const catIndex = {};
   const byId = {};
@@ -231,11 +233,11 @@
 
   /* ------------------------------------------------------------------ cart */
   const Cart = {
-    lines: store.get('pg-cart', []).filter((l) => l && byId[l.id] && l.qty > 0),
-    mode: store.get('pg-mode', 'delivery') === 'takeaway' ? 'takeaway' : 'delivery',
+    lines: store.get('ob-cart', []).filter((l) => l && byId[l.id] && l.qty > 0),
+    mode: store.get('ob-mode', 'delivery') === 'takeaway' ? 'takeaway' : 'delivery',
     save() {
-      store.set('pg-cart', this.lines);
-      store.set('pg-mode', this.mode);
+      store.set('ob-cart', this.lines);
+      store.set('ob-mode', this.mode);
       renderBadges();
       if (Drawer.isOpen()) Drawer.render();
     },
@@ -243,7 +245,8 @@
     subtotal() { return Math.round(this.lines.reduce((s, l) => s + unitPrice(l.id, l.sel) * l.qty, 0) * 100) / 100; },
     fee() {
       if (this.mode !== 'delivery' || !this.lines.length) return 0;
-      return this.subtotal() >= CFG.freeDeliveryOver ? 0 : CFG.deliveryFee;
+      if (!known(CFG.deliveryFee)) return 0;
+      return known(CFG.freeDeliveryOver) && this.subtotal() >= CFG.freeDeliveryOver ? 0 : CFG.deliveryFee;
     },
     total() { return this.subtotal() + this.fee(); },
     add(id, sel, notes, qty) {
@@ -379,6 +382,7 @@
     const rarity = p.rarity || 'common';
     const lvl = clamp(p.intensity || 3, 1, 5);
     const meter = p.meter || cat.meter;
+    const hasOpts = (p.opts || []).length > 0;
     return `<article class="card card--${rarity}" data-id="${p.id}" data-cat="${p.cat}" style="--c:${p.bg};--bd:-${(p.no * 1.37) % 5}s">
       <div class="card-top"><span>No.${pad(p.no)}</span><span class="cat">${cat.emoji} ${esc(cat.label)}</span><span class="rarity rarity--${rarity}">${RARITY[rarity]}</span></div>
       <button class="card-art" type="button" data-customize="${p.id}" aria-label="Customize ${esc(p.name)}" data-cursor="TUNE">
@@ -390,10 +394,11 @@
         <h3 class="card-name">${esc(p.name)}</h3>
         <p class="card-desc">${esc(p.desc)}</p>
         <ul class="tags">${(p.tags || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        <div class="meter"><span>${meter}</span><span class="meter-bar" role="img" aria-label="${meter} ${lvl}/5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</span><b>${lvl}/5</b></div>
+        ${p.intensity && meter ? `<div class="meter"><span>${meter}</span><span class="meter-bar" role="img" aria-label="${meter} ${lvl}/5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</span><b>${lvl}/5</b></div>` : ''}
         <div class="card-actions">
-          <button class="btn btn--ketchup" type="button" data-customize="${p.id}" data-cursor="TUNE"><i data-lucide="sliders-horizontal"></i><span>Customize<span class="long"> &amp; Grab</span></span></button>
-          <button class="btn-icon" type="button" data-quick="${p.id}" aria-label="Προσθήκη ${esc(p.name)} στην παραγγελία" data-cursor="+1"><i data-lucide="plus"></i></button>
+          ${hasOpts ? `<button class="btn btn--ketchup" type="button" data-customize="${p.id}" data-cursor="TUNE"><i data-lucide="sliders-horizontal"></i><span>Customize<span class="long"> &amp; Grab</span></span></button>
+          <button class="btn-icon" type="button" data-quick="${p.id}" aria-label="Προσθήκη ${esc(p.name)} στην παραγγελία" data-cursor="+1"><i data-lucide="plus"></i></button>`
+          : `<button class="btn btn--ketchup" type="button" data-quick="${p.id}" aria-label="Προσθήκη ${esc(p.name)} στην παραγγελία" data-cursor="+1"><i data-lucide="plus"></i><span>Grab it</span></button>`}
         </div>
       </div>
       <span class="card-glare" aria-hidden="true"></span>
@@ -411,7 +416,7 @@
   }
 
   function renderGrid() {
-    $('#grid').innerHTML = products.map(cardHTML).join('') + `<div class="empty-state" hidden><b>Nothing on the grill</b><p>Τίποτα δεν ταιριάζει στην αναζήτηση. Δοκίμασε «bacon», «fries» ή «κοτόπουλο».</p></div>`;
+    $('#grid').innerHTML = products.map(cardHTML).join('') + `<div class="empty-state" hidden><b>Nothing on the grill</b><p>Τίποτα δεν ταιριάζει στην αναζήτηση. Δοκίμασε «μπέικον», «fries» ή «κοτόπουλο».</p></div>`;
     $$('[data-menu-count]').forEach((el) => { el.textContent = `${products.length} collectibles`; });
     icons();
   }
@@ -725,7 +730,7 @@
       toast(`${esc(p.name)} — ενημερώθηκε`, 'check');
     } else {
       Cart.add(p.id, sel, notes, Engine.qty);
-      toast(`${esc(p.name)} ×${Engine.qty} · on the grill!`);
+      toast(`${esc(p.name)} ×${Engine.qty} · στο tray σου!`);
     }
     Sound.play('add');
     const wasEdit = !!Engine.editKey;
@@ -736,10 +741,10 @@
   function quickAdd(id, btn) {
     const p = byId[id];
     if (!p) return;
-    if (id.startsWith('byo-')) { openEngine(id); return; }
+    if (p.mustPick) { openEngine(id); return; }
     Cart.add(p.id, cleanSel(p, defaults(p)), '', 1);
     Sound.play('add');
-    toast(`${esc(p.name)} · on the grill!`);
+    toast(`${esc(p.name)} · στο tray σου!`);
     const card = btn.closest('.card');
     flyToCart(card ? card.querySelector('.card-art .art') : btn, p.art);
   }
@@ -749,7 +754,7 @@
   const dBody = $('#dBody'), dFoot = $('#dFoot');
   const Checkout = Object.assign(
     { name: '', phone: '', street: '', floor: '', bell: '', area: '', payment: 'cash', comments: '', remember: false },
-    store.get('pg-details', {}),
+    store.get('ob-details', {}),
   );
   const Drawer = {
     step: 'cart',
@@ -772,6 +777,9 @@
     if (Cart.mode !== 'delivery') {
       return `<div class="tracker is-free"><p class="tracker-msg"><i data-lucide="store"></i>Παραλαβή από ${esc(CFG.address)} — χωρίς κόστος delivery.</p></div>`;
     }
+    if (!known(CFG.freeDeliveryOver)) {
+      return `<div class="tracker is-free"><p class="tracker-msg"><i data-lucide="bike"></i>${hasWA ? 'Τα έξοδα delivery τα επιβεβαιώνει το κατάστημα.' : 'Το delivery γίνεται μέσω e-food — εκεί θα δεις έξοδα & ελάχιστη παραγγελία.'}</p></div>`;
+    }
     const sub = Cart.subtotal();
     const p = clamp(sub / CFG.freeDeliveryOver * 100, 0, 100);
     const left = CFG.freeDeliveryOver - sub;
@@ -784,7 +792,7 @@
 
   function totalsHTML() {
     const fee = Cart.fee();
-    const feeTxt = Cart.mode !== 'delivery' ? '<span>—</span>' : fee ? `<span>${eur(fee)}</span>` : '<span class="free">ΔΩΡΕΑΝ</span>';
+    const feeTxt = Cart.mode !== 'delivery' ? '<span>—</span>' : !known(CFG.deliveryFee) ? `<span>${hasWA ? 'κατόπιν επιβεβαίωσης' : 'στο e-food'}</span>` : fee ? `<span>${eur(fee)}</span>` : '<span class="free">ΔΩΡΕΑΝ</span>';
     return `<div class="totals">
       <div><span>Υποσύνολο</span><span>${eur(Cart.subtotal())}</span></div>
       <div><span>${Cart.mode === 'delivery' ? 'Delivery' : 'Παραλαβή'}</span>${feeTxt}</div>
@@ -792,14 +800,14 @@
     </div>`;
   }
 
-  const belowMin = () => Cart.mode === 'delivery' && Cart.subtotal() < CFG.minOrder;
+  const belowMin = () => Cart.mode === 'delivery' && known(CFG.minOrder) && Cart.subtotal() < CFG.minOrder;
 
   function renderCartStep() {
     if (!Cart.lines.length) {
       dBody.innerHTML = `<div class="cart-empty">
         ${Art.render({ kind: 'burger', seeds: true, cheese: true, over: ['pickles'], sauce: '#FF8A3D' })}
         <b>Tray's empty</b>
-        <p>Η σχάρα καίει και το tray σου είναι άδειο. Πάμε να το γεμίσουμε;</p>
+        <p>Το tray σου είναι άδειο. Πάμε να το γεμίσουμε;</p>
       </div>`;
       dFoot.innerHTML = `<a href="#menu" class="btn btn--block" data-drawer-nav><i data-lucide="utensils-crossed"></i> See the menu</a>`;
       return;
@@ -836,7 +844,7 @@
     const warn = belowMin() ? `<p class="warn"><i data-lucide="triangle-alert"></i>Ελάχιστη παραγγελία για delivery: ${eur(CFG.minOrder)}</p>` : '';
     dFoot.innerHTML = `${totalsHTML()}${warn}
       <div class="foot-actions">
-        <button type="button" class="btn btn--block" data-go="details" ${belowMin() ? 'disabled' : ''}><i data-lucide="map-pin"></i> Συνέχεια · στοιχεία</button>
+        <button type="button" class="btn btn--block" data-go="details" ${belowMin() ? 'disabled' : ''}><i data-lucide="${hasWA ? 'map-pin' : 'arrow-right'}"></i> Συνέχεια · ${hasWA ? 'στοιχεία' : 'παραγγελία'}</button>
         <button type="button" class="btn-icon" data-clear aria-label="Άδειασμα παραγγελίας" title="Άδειασμα παραγγελίας"><i data-lucide="trash-2"></i></button>
       </div>`;
   }
@@ -849,7 +857,31 @@
     </label>`;
   }
 
+  // No WhatsApp number configured: the tray becomes a list to read out (pickup) or to rebuild on e-food (delivery).
+  function renderHandoffStep() {
+    const delivery = Cart.mode === 'delivery';
+    dBody.innerHTML = `
+      <button type="button" class="back-link" data-go="cart"><i data-lucide="arrow-left"></i> Πίσω στο tray</button>
+      <div class="form">
+        <p class="form-section-title">// ${delivery ? 'Delivery μέσω e-food' : 'Παραλαβή από το κατάστημα'}</p>
+        <p class="handoff">${delivery
+          ? 'Η παραγγελία δεν στέλνεται αυτόματα από εδώ. Άνοιξε τη σελίδα μας στο e-food και βάλε τα ίδια — οι τιμές εκεί μπορεί να διαφέρουν.'
+          : `Κάλεσέ μας, διάβασέ μας τη λίστα και πέρνα να την πάρεις από ${esc(CFG.address)}, ${esc(CFG.area)}.`}</p>
+        <details class="preview" open><summary>Η λίστα σου</summary><pre id="msgPreview"></pre></details>
+      </div>`;
+    const call = `<a class="btn ${delivery ? 'btn--bun btn--sm' : 'btn--pickle btn--block btn--lg'}" href="tel:${CFG.phoneTel}"><i data-lucide="phone"></i> ${CFG.phoneDisplay}</a>`;
+    const copy = '<button type="button" class="btn btn--bun btn--sm" data-copy><i data-lucide="copy"></i> Αντιγραφή</button>';
+    dFoot.innerHTML = `${totalsHTML()}
+      <div class="foot-actions three">
+        ${delivery
+          ? `<a class="btn btn--pickle btn--block btn--lg" href="${esc(CFG.efoodUrl)}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Άνοιξε το e-food</a><div class="row">${call}${copy}</div>`
+          : `${call}<div class="row row--one">${copy}</div>`}
+      </div>`;
+    updatePreview();
+  }
+
   function renderDetailsStep() {
+    if (!hasWA) { renderHandoffStep(); return; }
     const delivery = Cart.mode === 'delivery';
     const payIdx = Checkout.payment === 'card' ? 1 : 0;
     dBody.innerHTML = `
@@ -888,7 +920,7 @@
     dBody.innerHTML = `<div class="done">
       <div class="badge-ok"><i data-lucide="check"></i></div>
       <b>Order<br>fired!</b>
-      <p>Άνοιξε το WhatsApp με την παραγγελία σου έτοιμη — πάτα «Αποστολή» εκεί για να φτάσει στη σχάρα. Αν δεν άνοιξε, κάλεσέ μας στο <a href="tel:${CFG.phoneTel}" style="color:var(--mustard);font-weight:800">${CFG.phoneDisplay}</a>.</p>
+      <p>Άνοιξε το WhatsApp με την παραγγελία σου έτοιμη — πάτα «Αποστολή» εκεί για να φτάσει στην κουζίνα. Αν δεν άνοιξε, κάλεσέ μας στο <a href="tel:${CFG.phoneTel}" style="color:var(--mustard);font-weight:800">${CFG.phoneDisplay}</a>.</p>
     </div>`;
     dFoot.innerHTML = `<div class="foot-actions three">
       <button type="button" class="btn btn--block" data-new-order><i data-lucide="sparkles"></i> Στάλθηκε — νέα παραγγελία</button>
@@ -903,6 +935,15 @@
     const delivery = Cart.mode === 'delivery';
     const L = [];
     const hr = '━━━━━━━━━━━━━━';
+    if (!hasWA) {
+      Cart.lines.forEach((l) => {
+        L.push(`${l.qty}× ${byId[l.id].name} — ${eur(unitPrice(l.id, l.sel) * l.qty)}`);
+        describe(l.id, l.sel).forEach((d) => L.push(`   ↳ ${d}`));
+        if (l.notes) L.push(`   ✎ ${l.notes}`);
+      });
+      L.push('', `Σύνολο: ${eur(Cart.subtotal())}`);
+      return L.join('\n');
+    }
     L.push(`🍔 *ΝΕΑ ΠΑΡΑΓΓΕΛΙΑ — ${CFG.name}*`);
     L.push('');
     L.push(`*Τρόπος:* ${delivery ? 'Delivery 🛵' : 'Παραλαβή από το κατάστημα 🏃'}`);
@@ -924,7 +965,7 @@
     });
     L.push(hr);
     L.push(`Υποσύνολο: ${eur(Cart.subtotal())}`);
-    if (delivery) L.push(`Delivery: ${Cart.fee() ? eur(Cart.fee()) : 'Δωρεάν'}`);
+    if (delivery) L.push(`Delivery: ${!known(CFG.deliveryFee) ? 'κατόπιν επιβεβαίωσης' : Cart.fee() ? eur(Cart.fee()) : 'Δωρεάν'}`);
     L.push(`*ΣΥΝΟΛΟ: ${eur(Cart.total())}*`);
     L.push(`*Πληρωμή:* ${Checkout.payment === 'card' ? 'Κάρτα (POS)' : 'Μετρητά'}`);
     if (Checkout.comments.trim()) L.push(`*Σχόλια:* ${Checkout.comments.trim()}`);
@@ -957,8 +998,8 @@
   function persistDetails() {
     if (Checkout.remember) {
       const { comments, ...rest } = Checkout;
-      store.set('pg-details', rest);
-    } else store.del('pg-details');
+      store.set('ob-details', rest);
+    } else store.del('ob-details');
   }
 
   function sendWhatsApp() {
@@ -994,7 +1035,7 @@
     if (t.closest('[data-clear]')) { if (confirm('Άδειασμα της παραγγελίας;')) { Cart.clear(); Sound.play('close'); } return; }
     if (t.closest('[data-send]') || t.closest('[data-resend]')) { if (t.closest('[data-resend]')) { Drawer.go('details'); } sendWhatsApp(); return; }
     if (t.closest('[data-copy]')) { copyOrder(); return; }
-    if (t.closest('[data-new-order]')) { Cart.clear(); Drawer.go('cart'); Drawer.close(); toast('Η σχάρα είναι έτοιμη για τον επόμενο γύρο', 'sparkles'); return; }
+    if (t.closest('[data-new-order]')) { Cart.clear(); Drawer.go('cart'); Drawer.close(); toast('Έτοιμοι για τον επόμενο γύρο', 'sparkles'); return; }
     const nav = t.closest('[data-drawer-nav]');
     if (nav) { e.preventDefault(); Drawer.close(); scrollToEl($(nav.getAttribute('href'))); }
   });
@@ -1083,7 +1124,12 @@
     let text;
     if (open) text = `Open now · έως ${until}`;
     else if (today && mins < today.o) text = `Closed · ανοίγει ${today.h[0]}`;
-    else { const nxt = CFG.hours[(day + 1) % 7]; text = nxt ? `Closed · αύριο ${nxt[0]}` : 'Closed'; }
+    else {
+      const abbr = ['Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ'];
+      const ahead = [1, 2, 3, 4, 5, 6, 7].find((n) => CFG.hours[(day + n) % 7]);
+      const d = (day + ahead) % 7;
+      text = ahead ? `Closed · ${ahead === 1 ? 'αύριο' : abbr[d]} ${CFG.hours[d][0]}` : 'Closed';
+    }
     $$('[data-status]').forEach((el) => {
       el.classList.toggle('is-closed', !open);
       const t = el.querySelector('[data-status-text]'); if (t) t.textContent = text;
@@ -1094,28 +1140,37 @@
     if (tb) tb.innerHTML = order.map((d) => `<tr class="${d === day ? 'is-today' : ''}"><td>${names[d]}</td><td>${CFG.hours[d] ? CFG.hours[d].join(' – ') : 'Κλειστά'}</td></tr>`).join('');
   }
 
-  const CFG_FMT = { minOrder: eurShort, freeDeliveryOver: eurShort, deliveryFee: eurShort };
+  const CFG_FMT = { rating: (n) => n.toFixed(1), minOrder: eurShort, freeDeliveryOver: eurShort, deliveryFee: eurShort };
   function hydrateStatic() {
     $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
     $$('[data-cfg]').forEach((el) => {
       const k = el.dataset.cfg;
-      if (!(k in CFG)) return;
+      if (!known(CFG[k])) return;
       el.textContent = CFG_FMT[k] ? CFG_FMT[k](CFG[k]) : CFG[k];
       if (el.hasAttribute('data-count')) el.dataset.count = CFG[k];
     });
+    $$('[data-cat-count]').forEach((el) => { el.textContent = el.dataset.count = MENU.filter((m) => m.cat === el.dataset.catCount).length; });
     $$('[data-tel]').forEach((el) => { el.href = 'tel:' + CFG.phoneTel; });
     $$('[data-instagram]').forEach((el) => { el.href = `https://www.instagram.com/${CFG.instagram}/`; if (el.textContent.trim().startsWith('@')) el.textContent = '@' + CFG.instagram; });
     $$('[data-efood]').forEach((el) => { el.href = CFG.efoodUrl; });
+    $$('[data-wolt]').forEach((el) => { el.href = CFG.woltUrl; });
+    $$('[data-order-how]').forEach((el) => { el.textContent = hasWA ? 'Send via WhatsApp' : 'Call or e-food'; });
+    if (!hasWA) {
+      const steps = $('.drawer-steps');
+      steps.classList.add('is-short');
+      steps.querySelector('[data-step="details"]').textContent = '02 · Order';
+      steps.querySelector('[data-step="done"]').remove();
+    }
     $$('[data-maps]').forEach((el) => { el.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CFG.mapsQuery); });
     $$('[data-price-of]').forEach((el) => { const p = byId[el.dataset.priceOf]; if (p) el.textContent = eur(p.price); });
     const info = $('#infoTicker');
-    if (info) info.setAttribute('aria-label', `Delivery: ${CFG.deliveryTime} · Δωρεάν πάνω από ${eurShort(CFG.freeDeliveryOver)} · Τηλ. ${CFG.phoneDisplay}`);
+    if (info) info.setAttribute('aria-label', `${CFG.address}, ${CFG.area} · Τηλ. ${CFG.phoneDisplay} · Delivery μέσω e-food & Wolt`);
     const rl = $('.radar-label');
     if (rl) rl.firstChild.textContent = `${initials} HQ`;
     $$('[data-art]').forEach((el) => { try { el.innerHTML = Art.render(JSON.parse(el.dataset.art)); } catch { /* bad recipe */ } });
     $$('[data-mini]').forEach((el) => { try { el.innerHTML = Art.render(JSON.parse(el.dataset.mini), { face: false }); } catch { /* bad recipe */ } });
     $$('[data-art-of]').forEach((el) => { const p = byId[el.dataset.artOf]; if (p) el.outerHTML = Art.render(p.art); });
-    $$('[data-badge]').forEach((el) => { el.innerHTML = Art.badgeRing(`EST. ${CFG.est} • SMASHED DAILY • ${CFG.rating}★ • ${upper(CFG.area)} • `, 'badgePath'); });
+    $$('[data-badge]').forEach((el) => { el.innerHTML = Art.badgeRing(`${upper(CFG.name)} • SMASHED BURGERS • ${upper(CFG.area)} • 90s MODE • `, 'badgePath'); });
     $$('[data-sparkle]').forEach((el) => { el.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="${Art.SPARKLE_D}" fill="${el.dataset.sparkle}" stroke="#140C08" stroke-width="1.6" stroke-linejoin="round"/></svg>`; });
     $$('svg[data-spark]').forEach((el) => { el.setAttribute('viewBox', '0 0 24 24'); el.innerHTML = `<path d="${Art.SPARKLE_D}" fill="currentColor"/>`; });
     const bl = $('#bulbs');
@@ -1143,7 +1198,7 @@
     let s = `<defs><path id="dialText" d="M${C} ${C} m-183 0 a183 183 0 1 1 366 0 a183 183 0 1 1 -366 0"/></defs>`;
     s += `<circle cx="${C + 10}" cy="${C + 12}" r="196" fill="#140C08"/>`;
     s += `<circle cx="${C}" cy="${C}" r="196" fill="#140C08"/>`;
-    s += `<text font-family="JetBrains Mono, monospace" font-weight="700" font-size="11" letter-spacing="3.2" fill="#FFF4E0"><textPath href="#dialText" textLength="1140" lengthAdjust="spacing">${esc(upper(CFG.name))} • GRILL STATION • HEAT CONTROL UNIT • ${esc(upper(CFG.address))} • </textPath></text>`;
+    s += `<text font-family="JetBrains Mono, monospace" font-weight="700" font-size="11" letter-spacing="3.2" fill="#FFF4E0"><textPath href="#dialText" textLength="1140" lengthAdjust="spacing">${esc(upper(CFG.name))} • BUILD STATION • PLAYER 1 READY • ${esc(upper(CFG.address))} • </textPath></text>`;
     s += `<circle cx="${C}" cy="${C}" r="174" fill="#FFF4E0" stroke="#140C08" stroke-width="5"/>`;
     for (let a = -135; a <= 135; a += 5) {
       const major = a % 45 === 0;
@@ -1151,7 +1206,7 @@
       s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#140C08" stroke-width="${major ? 4.5 : 2}" stroke-linecap="round"/>`;
     }
     s += arc(-135, -48, 132, '#6CCB4E', 12) + arc(-42, 42, 132, '#FFC526', 12) + arc(48, 135, 132, '#E63326', 12);
-    [['MILD', -92], ['HOT', 0], ['INFERNO', 92]].forEach(([t, a]) => {
+    [['EASY', -92], ['HARD', 0], ['BOSS', 92]].forEach(([t, a]) => {
       const [x, y] = pt(a, 106);
       s += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="'Dela Gothic One', Impact, sans-serif" font-size="15" letter-spacing="1" fill="#140C08" transform="rotate(${a} ${x} ${y})">${t}</text>`;
     });
@@ -1171,7 +1226,7 @@
     const svg = $('#radarMap');
     if (!svg) return;
     const M = '#FFC526';
-    const street = upper(CFG.address.replace(/\s*\d.*$/, ''));
+    const street = upper(CFG.address.replace(/\s+\d+\S*$/, ''));
     let s = '';
     s += `<g transform="rotate(-24 200 200)">`;
     for (let x = -200; x <= 600; x += 58) s += `<line x1="${x}" y1="-200" x2="${x}" y2="600" stroke="${M}" stroke-opacity=".14" stroke-width="${x % 116 === 0 ? 5 : 2.5}"/>`;
@@ -1180,7 +1235,7 @@
     s += `<line x1="-200" y1="200" x2="600" y2="200" stroke="${M}" stroke-opacity=".55" stroke-width="9"/>`;
     s += `<text x="40" y="188" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" letter-spacing="3" fill="${M}" fill-opacity=".85">${esc(street)}</text>`;
     s += `</g>`;
-    [[110, 'ZONE 1'], [170, 'ZONE 2']].forEach(([r, t]) => {
+    [[110, ''], [170, '']].forEach(([r, t]) => {
       s += `<circle cx="200" cy="200" r="${r}" fill="none" stroke="${M}" stroke-opacity=".4" stroke-width="1.5" stroke-dasharray="3 6"/>`;
       s += `<text x="${200 + r * 0.72}" y="${200 - r * 0.72}" font-family="JetBrains Mono, monospace" font-size="9" font-weight="800" letter-spacing="2" fill="${M}" fill-opacity=".7">${t}</text>`;
     });
@@ -1406,16 +1461,15 @@
   // c = collapsed offset, e = exploded offset (px at 380px layer width), top of the burger first
   // Label sides keep clear of the intro copy (top-left) and the price card (bottom-right).
   const STACK = [
-    { kind: 'crown',   label: 'Brioche crown · σουσάμι',  side: 'right', c: -171, e: -314, rot: -5 },
-    { kind: 'sauce',   label: 'Gang sauce drip',          side: 'left',  c: -57,  e: -170, rot: 4 },
-    { kind: 'pickles', label: 'Pickles & κόκκινο κρεμμύδι', side: 'right', c: -49, e: -129, rot: -3 },
-    { kind: 'cheese',  label: 'Cheddar melt #2',          side: 'left',  c: -17,  e: -69,  rot: 3 },
-    { kind: 'patty',   label: 'Smash patty #2',           side: 'right', c: -2,   e: -10,  rot: -2 },
-    { kind: 'bacon',   label: 'Crispy bacon',             side: 'right', c: 41,   e: 61,   rot: -4 },
-    { kind: 'cheese',  label: 'Cheddar melt #1',          side: 'right', c: 82,   e: 128,  rot: 3 },
-    { kind: 'patty',   label: 'Smash patty #1',           side: 'left',  c: 97,   e: 187,  rot: 2 },
-    { kind: 'lettuce', label: 'Μαρούλι & ντομάτα',        side: 'left',  c: 164,  e: 282,  rot: -2 },
-    { kind: 'heel',    label: 'Toasted heel',             side: 'left',  c: 200,  e: 344,  rot: 0 },
+    { kind: 'crown',   label: 'Brioche',                  side: 'right', c: -171, e: -314, rot: -5 },
+    { kind: 'sauce',   label: 'BBQ sauce',                side: 'left',  c: -57,  e: -170, rot: 4, color: '#6B2A12' },
+    { kind: 'onion',   label: 'Πίκλα κρεμμύδι',           side: 'right', c: -49,  e: -122, rot: -3 },
+    { kind: 'cheese',  label: 'Cheddar',                  side: 'left',  c: -17,  e: -56,  rot: 3 },
+    { kind: 'patty',   label: 'Μοσχαρίσιο μπιφτέκι #2',   side: 'right', c: -2,   e: 14,   rot: -2 },
+    { kind: 'bacon',   label: 'Μπέικον',                  side: 'right', c: 41,   e: 98,   rot: -4 },
+    { kind: 'patty',   label: 'Μοσχαρίσιο μπιφτέκι #1',   side: 'left',  c: 82,   e: 187,  rot: 2 },
+    { kind: 'lettuce', label: 'Iceberg & ντομάτα',        side: 'left',  c: 164,  e: 266,  rot: -2 },
+    { kind: 'heel',    label: 'Βάση',                     side: 'left',  c: 200,  e: 348,  rot: 0 },
   ];
 
   function buildStack() {
@@ -1426,7 +1480,7 @@
     const els = [...STACK].reverse().map((L) => {
       const el = document.createElement('div');
       el.className = 'layer';
-      el.innerHTML = Art.stackLayer(L.kind) + `<span class="layer-label ${L.side}"><span><em>${pad(STACK.indexOf(L) + 1, 2)}</em>${esc(L.label)}</span></span>`;
+      el.innerHTML = Art.stackLayer(L.kind, L.color) + `<span class="layer-label ${L.side}"><span><em>${pad(STACK.indexOf(L) + 1, 2)}</em>${esc(L.label)}</span></span>`;
       stack.appendChild(el);
       return { ...L, el, label: el.querySelector('.layer-label') };
     }).reverse();
@@ -1616,7 +1670,7 @@
     Sound.set(on);
     e.currentTarget.classList.toggle('sound-on', on);
     e.currentTarget.setAttribute('aria-pressed', String(on));
-    toast(on ? 'Grill sizzle: ON' : 'Sound: OFF', on ? 'volume-2' : 'volume-x');
+    toast(on ? 'Sound: ON' : 'Sound: OFF', on ? 'volume-2' : 'volume-x');
   });
   document.addEventListener('click', (e) => {
     if (e.target.closest('.btn, .filter, .btn-icon, .chip, .cart-btn') && !e.target.closest('[data-customize], [data-quick], [data-open-cart], #mAdd, #soundBtn, .filter')) Sound.play('click');

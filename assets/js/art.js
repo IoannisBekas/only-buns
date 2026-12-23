@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Patty Gang — sticker illustration engine
+   Only Buns — sticker illustration engine
    Every product visual is a small inline SVG built from a recipe in
    menu-data.js (art: { kind, ...options }). Flat fills + thick ink outline.
    ========================================================================== */
@@ -412,6 +412,80 @@
     return s;
   };
 
+  // Takeaway bowl. mix: 'caesar' | 'slaw'
+  R.salad = (a, withFace) => {
+    const bowl = a.bowl || '#E63326';
+    const leaf = (x, y, r, c, k = 1) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${k})" d="M0 26 C-20 14 -20 -14 0 -28 C20 -14 20 14 0 26 Z" fill="${c}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path transform="translate(${x} ${y}) rotate(${r}) scale(${k})" d="M0 18 V-16" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>`;
+    let s = '';
+    if (a.mix === 'slaw') {
+      s += `<path d="M34 104 C30 74 52 62 66 66 C74 48 108 44 118 60 C140 50 172 74 166 104 Z" fill="#F4EFD8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
+      [[52, 90, 20, '#9B59B6'], [70, 76, -30, '#FF8A1F'], [88, 66, 15, '#6CCB4E'], [104, 78, -20, '#9B59B6'], [122, 72, 35, '#FF8A1F'], [138, 88, -15, '#9B59B6'], [82, 92, 10, '#E63326'], [116, 94, -35, '#6CCB4E'], [152, 96, 25, '#FF8A1F'], [60, 100, -10, '#E63326']].forEach(([x, y, r, c]) => {
+        s += `<path transform="translate(${x} ${y}) rotate(${r})" d="M-11 0 q5.5 -6 11 0 t11 0" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/>`;
+      });
+    } else {
+      s += leaf(50, 84, -42, '#6CCB4E') + leaf(150, 84, 42, '#6CCB4E') + leaf(76, 70, -18, '#7BC043', 1.1) + leaf(124, 70, 18, '#7BC043', 1.1) + leaf(100, 66, 0, '#8FD65A', 1.15);
+      s += [[66, 92, -12], [104, 84, 10]].map(([x, y, r]) => `<rect x="${x - 17}" y="${y - 8}" width="34" height="15" rx="7" transform="rotate(${r} ${x} ${y})" fill="#E3A34D" stroke="${INK}" stroke-width="3.2"/>`).join('');
+      s += [[134, 88, 14], [84, 74, -20], [122, 64, 30]].map(([x, y, r]) => `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3" transform="rotate(${r} ${x} ${y})" fill="#F0C987" stroke="${INK}" stroke-width="2.8"/>`).join('');
+      s += [[56, 78], [92, 96], [118, 96], [146, 98], [100, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#FFD34D" stroke="${INK}" stroke-width="2"/>`).join('');
+      s += [[110, 74, 20], [74, 60, -25], [140, 72, 40]].map(([x, y, r]) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M-9 0 l9 -5 l9 5 l-9 4 Z" fill="#FFF7DE" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`).join('');
+    }
+    s += `<path d="M28 110 H172 C170 156 146 184 124 188 H76 C54 184 30 156 28 110 Z" fill="${bowl}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
+    s += `<path d="M154 122 C150 152 134 172 118 178" stroke="${INK}" stroke-width="10" fill="none" opacity=".12" stroke-linecap="round"/>`;
+    s += `<rect x="20" y="100" width="160" height="15" rx="7.5" fill="${PAPER}" stroke="${INK}" stroke-width="4"/>`;
+    if (withFace) s += face(100, 146, 1, isDark(bowl));
+    return s;
+  };
+
+  R.dip = (a, withFace) => {
+    const c = a.color || CHEDDAR, label = a.label || '#E63326';
+    let s = `<path d="M40 78 L54 170 Q56 182 68 182 H132 Q144 182 146 170 L160 78 Z" fill="${PAPER}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
+    s += `<path d="M45 108 L52.5 158 H147.5 L155 108 Q100 126 45 108 Z" fill="${label}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`;
+    s += `<path d="M146 92 L134 176" stroke="${INK}" stroke-width="10" opacity=".1"/>`;
+    s += `<ellipse cx="100" cy="76" rx="66" ry="22" fill="${PAPER}" stroke="${INK}" stroke-width="4"/>`;
+    s += `<ellipse cx="100" cy="76" rx="54" ry="15" fill="${c}" stroke="${INK}" stroke-width="3.5"/>`;
+    s += `<path d="M72 78 C76 66 98 64 108 71 C118 78 104 85 96 80 C91 77 96 73 101 74" fill="none" stroke="${isDark(c) ? '#fff' : INK}" stroke-width="3.5" stroke-linecap="round" opacity=".3"/>`;
+    s += `<path d="M118 72 C116 48 126 32 116 20 C104 30 98 50 104 72 Z" fill="${c}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M110 62 C109 50 113 42 113 34" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/>`;
+    if (withFace) s += face(100, 134, 0.95, isDark(label));
+    return s;
+  };
+
+  R.can = (a, withFace) => {
+    const c = a.color || '#D7261E', acc = a.accent || PAPER, id = uid('can');
+    const body = 'M58 38 H142 L150 54 V170 L140 186 H60 L50 170 V54 Z';
+    let s = `<defs><clipPath id="${id}"><path d="${body}"/></clipPath></defs>`;
+    s += `<path d="${body}" fill="${c}"/>`;
+    s += `<g clip-path="url(#${id})"><path d="M40 96 C70 70 120 112 160 78 V100 C120 134 72 92 40 118 Z" fill="${acc}"/><rect x="130" y="30" width="30" height="170" fill="${INK}" opacity=".15"/>
+      <rect x="40" y="30" width="120" height="24" fill="#D9DEE2"/><rect x="40" y="171" width="120" height="20" fill="#D9DEE2"/></g>`;
+    s += `<path d="M50 54 H150 M50 170 H150" stroke="${INK}" stroke-width="3.5"/>`;
+    s += `<path d="M64 64 V158" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".45"/>`;
+    s += `<path d="${body}" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
+    s += `<ellipse cx="100" cy="37" rx="42" ry="10" fill="#EEF1F3" stroke="${INK}" stroke-width="4"/><path d="M92 36 q0 -7 12 -7 t12 7 q0 5 -12 5 t-12 -5 Z" fill="#B9C2C8" stroke="${INK}" stroke-width="2.6"/>`;
+    s += `<g fill="#fff" stroke="${INK}" stroke-width="2"><path d="M138 128 q6 9 0 13 q-6 -4 0 -13 Z"/><path d="M80 66 q5 8 0 11 q-5 -3 0 -11 Z"/></g>`;
+    if (withFace) s += face(100, 142, 1, isDark(c));
+    return s;
+  };
+
+  R.bottle = (a, withFace) => {
+    const id = uid('btl'), lab = a.label || '#D7261E';
+    const body = 'M86 30 H114 V48 C114 62 142 68 142 92 V176 Q142 192 126 192 H74 Q58 192 58 176 V92 C58 68 86 62 86 48 Z';
+    let s = `<defs><clipPath id="${id}"><path d="${body}"/></clipPath></defs>`;
+    s += `<path d="${body}" fill="#EAF6FA"/><g clip-path="url(#${id})"><rect x="50" y="58" width="100" height="140" fill="${a.liquid}"/>
+      <rect x="50" y="104" width="100" height="54" fill="${lab}"/><path d="M50 104 H150 M50 158 H150" stroke="${INK}" stroke-width="3.5"/>
+      <rect x="124" y="30" width="30" height="170" fill="${INK}" opacity=".13"/></g>`;
+    s += `<path d="M70 92 V98 M70 166 V176" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/>`;
+    s += `<path d="${body}" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
+    s += `<rect x="80" y="12" width="40" height="20" rx="5" fill="${a.cap || lab}" stroke="${INK}" stroke-width="4"/><path d="M90 16 V28 M100 16 V28 M110 16 V28" stroke="${INK}" stroke-width="2" opacity=".4"/>`;
+    if (withFace) s += face(100, 128, 0.9, isDark(lab));
+    return a.small ? `<g transform="translate(100 104) scale(.86) translate(-100 -100)">${s}</g>` : s;
+  };
+
+  // Two products side by side; the second one sits in front
+  R.duo = (a, withFace) => {
+    const [x, y] = a.items;
+    const draw = (it, f) => (R[it.kind] || R.burger)(it, f);
+    return `<g transform="translate(78 -2) scale(.6)">${draw(x, false)}</g><g transform="translate(-4 50) scale(.74)">${draw(y, withFace)}</g>`;
+  };
+
   function render(art, opts = {}) {
     const withFace = opts.face !== false;
     const recipe = R[art && art.kind] || R.burger;
@@ -430,8 +504,8 @@
     </svg>`;
   }
 
-  /* Layers for the "Anatomy of a smash" scene (viewBox 320×110, crown 320×160) */
-  function stackLayer(kind) {
+  /* Layers for the "Anatomy of a boss" scene (viewBox 320×110, crown 320×160) */
+  function stackLayer(kind, color) {
     const wrap = (inner, vb = '0 0 320 110') => `<svg viewBox="${vb}" aria-hidden="true" focusable="false">${inner}</svg>`;
     switch (kind) {
       case 'crown': {
@@ -442,13 +516,12 @@
         s += `<path d="M16 ${b} C16 76 76 42 160 42 C244 42 304 76 304 ${b} Q304 ${b + 10} 292 ${b + 10} H28 Q16 ${b + 10} 16 ${b} Z" fill="${BUN}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>`;
         s += `<path d="M288 ${b - 12} Q282 84 232 58" stroke="${INK}" stroke-width="14" fill="none" opacity=".1" stroke-linecap="round"/>`;
         s += `<path d="M44 ${b - 40} Q56 74 110 56" stroke="#fff" stroke-width="7" fill="none" opacity=".55" stroke-linecap="round"/>`;
-        s += seeds(160, b, [[-94, -44, -30], [-70, -70, 20], [-40, -88, -10], [-6, -96, 30], [30, -90, -20], [64, -76, 15], [92, -52, -35], [-104, -18, 40], [108, -24, -40], [-54, -40, 10], [60, -34, -12], [-80, -8, -20], [84, -6, 25]], 1.5);
         s += face(160, b - 42, 1.35);
         s += sparkle(24, 40, 0.9, '#FFC526') + sparkle(290, 30, 0.7, '#fff') + sparkle(250, 8, 0.5, '#FF9EC4');
         return wrap(s, '0 0 320 160');
       }
       case 'sauce':
-        return wrap(`<path d="${dripPath(24, 296, 46, [[268, 26], [222, 14], [176, 34], [128, 18], [84, 30], [44, 12]], 18)}" fill="#FF8A3D" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+        return wrap(`<path d="${dripPath(24, 296, 46, [[268, 26], [222, 14], [176, 34], [128, 18], [84, 30], [44, 12]], 18)}" fill="${color || '#FF8A3D'}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
           <path d="M70 36 Q160 22 250 34" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".4"/>
           <path d="M104 44 Q140 38 170 42" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".3"/>`);
       case 'pickles': {
@@ -456,6 +529,8 @@
         s += [38, 94, 142, 190, 232, 282].map((x, i) => `<g transform="translate(${x} ${58 + (i % 2 ? -3 : 3)}) rotate(${i % 2 ? 7 : -6})"><ellipse rx="26" ry="10" fill="#7BC043" stroke="${INK}" stroke-width="3.5"/><ellipse rx="17" ry="5" fill="#B8E07A"/><g fill="#F4F7D8"><circle cx="-8" r="1.6"/><circle cx="0" cy="-1" r="1.6"/><circle cx="8" r="1.6"/></g></g>`).join('');
         return wrap(s);
       }
+      case 'onion':
+        return wrap([60, 128, 194, 260].map((x, i) => `<g transform="rotate(${i % 2 ? 4 : -4} ${x} 54)"><ellipse cx="${x}" cy="54" rx="36" ry="10" fill="none" stroke="${INK}" stroke-width="11"/><ellipse cx="${x}" cy="54" rx="36" ry="10" fill="none" stroke="#E46FB4" stroke-width="5.5"/></g>`).join(''));
       case 'cheese':
         return wrap(`<path d="${dripPath(18, 302, 44, [[282, 30], [236, 16], [190, 38], [132, 20], [80, 32], [36, 14]], 6)}" fill="${CHEDDAR}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
           <path d="M40 42 H250" stroke="#FFE08A" stroke-width="4" stroke-linecap="round"/>`);
