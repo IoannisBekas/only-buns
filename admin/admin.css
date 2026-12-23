@@ -1,6 +1,6 @@
 /* Only Buns — admin panel. Same colours and ink outlines as the site, calmer layout. */
 :root {
-  --ink: #140C08; --mustard: #FFC526; --ketchup: #C8281C; --bun: #FFF4E0; --paper: #FFFBF3; --teal: #45D0C0; --pickle: #6CCB4E;
+  --ink: #140C08; --brand: #F37720; --brand-d: #B84804; --ketchup: #C8281C; --bun: #FFF4E0; --paper: #FFFBF3; --teal: #45D0C0; --pickle: #6CCB4E;
   --muted: #6B5B4E; --line: #E4D5BC;
   --f-display: "Dela Gothic One", "Commissioner", Impact, sans-serif;
   --f-body: "Commissioner", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -19,17 +19,17 @@ button:disabled { opacity: .35; cursor: default; }
 svg { display: block; width: 100%; height: 100%; }
 a { color: inherit; }
 em { font-style: normal; font-weight: 500; color: var(--muted); }
-:focus-visible { outline: 3px solid var(--ketchup); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--brand-d); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .grow { flex: 1; }
 .noscript { padding: 40px; text-align: center; }
 
 /* controls */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 2.5px solid var(--ink); border-radius: 999px; background: #fff; font-weight: 800; white-space: nowrap; box-shadow: 3px 3px 0 var(--ink); }
-.btn:hover:not(:disabled) { background: var(--mustard); }
+.btn:hover:not(:disabled) { background: var(--brand); }
 .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-.btn--main { background: var(--mustard); }
-.btn--main:hover:not(:disabled) { background: #FFD75E; }
+.btn--main { background: var(--brand); }
+.btn--main:hover:not(:disabled) { background: #FF9248; }
 .btn--sm { min-height: 40px; padding: 0 15px; font-size: .88rem; border-width: 2px; box-shadow: 2px 2px 0 var(--ink); }
 .btn--del:hover:not(:disabled) { background: #FFD9D3; }
 .link { min-height: 40px; padding: 0 6px; font-weight: 700; font-size: .92rem; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; }
@@ -56,7 +56,7 @@ textarea { display: block; resize: vertical; line-height: 1.4; }
 .is-off .state { background: #E9DDC9; border-color: var(--ink) !important; }
 
 /* sign in */
-.gate { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--mustard); }
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--brand); }
 .gate-card { width: min(520px, 100%); padding: 30px clamp(20px, 5vw, 38px); border: 3px solid var(--ink); border-radius: 26px; background: var(--paper); box-shadow: 8px 8px 0 var(--ink); }
 .gate h1 { margin: 12px 0 20px; font: 400 2rem/1 var(--f-display); text-transform: uppercase; }
 .gate h1 small { display: block; margin-top: 8px; font: 700 1rem/1.2 var(--f-body); text-transform: none; color: var(--muted); }
@@ -76,8 +76,8 @@ textarea { display: block; resize: vertical; line-height: 1.4; }
 .brand small { display: block; margin-top: 4px; font: 600 .74rem/1 var(--f-body); text-transform: none; opacity: .75; }
 .tabs { display: flex; gap: 6px; margin: 0 auto 0 14px; }
 .tabs button { min-height: 40px; padding: 0 16px; border-radius: 99px; font-weight: 800; }
-.tabs button[aria-current="page"] { background: var(--mustard); color: var(--ink); }
-.top :focus-visible { outline-color: var(--mustard); }
+.tabs button[aria-current="page"] { background: var(--brand); color: var(--ink); }
+.top :focus-visible { outline-color: var(--brand); }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 18px 130px; }
 .bar { display: flex; gap: 12px; }
 .search { flex: 1; }
@@ -85,7 +85,7 @@ textarea { display: block; resize: vertical; line-height: 1.4; }
 .cats { display: flex; gap: 8px; overflow-x: auto; margin: 14px -18px 0; padding: 2px 18px 8px; scrollbar-width: thin; }
 .cats button { flex: none; min-height: 40px; padding: 0 14px; border: 2px solid var(--line); border-radius: 99px; background: var(--paper); font-weight: 700; font-size: .9rem; }
 .cats button span { color: var(--muted); font: 700 .78rem var(--f-mono); }
-.cats button[aria-pressed="true"] { border-color: var(--ink); background: var(--mustard); }
+.cats button[aria-pressed="true"] { border-color: var(--ink); background: var(--brand); }
 .cats button[aria-pressed="true"] span { color: inherit; }
 .cat-head { margin: 24px 0 10px; font: 400 1.12rem/1.1 var(--f-display); }
 .empty { padding: 50px 10px; text-align: center; color: var(--muted); }
@@ -149,7 +149,7 @@ textarea { display: block; resize: vertical; line-height: 1.4; }
 .sheet::backdrop { background: rgba(20, 12, 8, .6); }
 .sheet[open], .sheet form { display: flex; flex-direction: column; min-height: 0; }
 .sheet form { max-height: calc(100dvh - 30px); }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 20px; background: var(--mustard); border-bottom: 3px solid var(--ink); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 20px; background: var(--brand); border-bottom: 3px solid var(--ink); }
 .sheet-head h2 { font: 400 1.22rem/1.1 var(--f-display); overflow-wrap: anywhere; }
 .sheet-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px; padding: 20px; overflow-y: auto; }
 .sheet-body--one { grid-template-columns: 1fr; }
@@ -165,9 +165,9 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 800; font-size: .92rem; }
 .confirm { margin-top: 14px; font-weight: 800; }
 input[aria-invalid="true"] { border-color: var(--ketchup) !important; background: #FFF1EE !important; }
 .ticks label span { display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border: 2px solid var(--line); border-radius: 99px; background: #fff; font-size: .88rem; font-weight: 700; cursor: pointer; }
-.ticks input:checked + span { border-color: var(--ink); background: var(--mustard); }
+.ticks input:checked + span { border-color: var(--ink); background: var(--brand); }
 .ticks input:checked + span::before { content: "✓"; margin-right: 6px; }
-.ticks input:focus-visible + span { outline: 3px solid var(--ketchup); outline-offset: 2px; }
+.ticks input:focus-visible + span { outline: 3px solid var(--brand-d); outline-offset: 2px; }
 
 .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 7px; }
 .kinds legend { grid-column: 1 / -1; }
@@ -175,8 +175,8 @@ input[aria-invalid="true"] { border-color: var(--ketchup) !important; background
 .kinds span { display: block; height: 100%; padding: 5px; border: 2px solid var(--line); border-radius: 13px; background: #fff; cursor: pointer; text-align: center; }
 .kinds svg { height: 44px; }
 .kinds b { display: block; margin-top: 3px; font-size: .7rem; line-height: 1.15; }
-.kinds input:checked + span { border-color: var(--ink); background: var(--mustard); }
-.kinds input:focus-visible + span { outline: 3px solid var(--ketchup); outline-offset: 2px; }
+.kinds input:checked + span { border-color: var(--ink); background: var(--brand); }
+.kinds input:focus-visible + span { outline: 3px solid var(--brand-d); outline-offset: 2px; }
 #artFields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 #artFields .ticks { flex: 1 1 100%; }
 .swatch { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 700; font-size: .88rem; }
@@ -189,7 +189,7 @@ input[type="checkbox"] { accent-color: var(--ink); width: 18px; height: 18px; ve
 .pcard.is-out .pcard-art svg { opacity: .4; }
 .pcard-art { position: relative; height: 170px; padding: 10px; background: #FFD45C; border-bottom: 2.5px solid var(--ink); }
 .pcard-art b { position: absolute; right: 10px; top: 10px; padding: 7px 11px; border-radius: 99px; background: var(--ink); color: var(--bun); font: 400 .95rem/1 var(--f-display); }
-.pcard-art i { position: absolute; left: 10px; top: 10px; padding: 6px 10px; border-radius: 99px; background: var(--ink); color: var(--mustard); font: 800 .7rem/1 var(--f-mono); }
+.pcard-art i { position: absolute; left: 10px; top: 10px; padding: 6px 10px; border-radius: 99px; background: var(--ink); color: var(--brand); font: 800 .7rem/1 var(--f-mono); }
 .pcard h3 { padding: 12px 14px 0; font: 400 1.05rem/1.1 var(--f-display); text-transform: uppercase; overflow-wrap: anywhere; }
 .pcard p { padding: 6px 14px 0; font-size: .88rem; }
 .pcard ul { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 14px 14px; }

@@ -50,19 +50,19 @@
 
   /* ------------------------------------------------------------------ data */
   const CARD_BG = {
-    burgers: ['#FFC526', '#45D0C0', '#FF9EC4', '#6CCB4E', '#FF8A1F'],
+    burgers: ['#F37720', '#45D0C0', '#FFC526', '#6CCB4E', '#FF9EC4'],
     starters: ['#45D0C0', '#FFC526', '#FF9EC4', '#6CCB4E'],
     salads: ['#FFC526', '#45D0C0'],
     dips: ['#FF9EC4', '#45D0C0', '#FFC526', '#6CCB4E'],
     drinks: ['#FFC526', '#45D0C0', '#FF9EC4', '#6CCB4E'],
-    beers: ['#45D0C0', '#FF9EC4', '#6CCB4E', '#FF8A1F'],
+    beers: ['#45D0C0', '#F37720', '#6CCB4E', '#FFC526'],
   };
   const RARITY = { legendary: '★ Δημοφιλές', rare: '◆ Signature', common: '● Classic' };
   const catIndex = {};
   const byId = {};
   MENU.forEach((m, i) => {
     const ci = (catIndex[m.cat] = (catIndex[m.cat] ?? -1) + 1);
-    const pal = CARD_BG[m.cat] || ['#FFC526'];
+    const pal = CARD_BG[m.cat] || ['#F37720'];
     // skip option groups that were deleted or emptied in the admin panel
     const opts = (m.opts || []).filter((gid) => (gid === 'remove' ? m.remove || [] : Object.hasOwn(OPTS, gid) ? OPTS[gid].choices : []).length);
     byId[m.id] = { ...m, desc: m.desc || '', opts, no: i + 1, rarity: RARITY[m.rarity] ? m.rarity : 'common', bg: /^#[0-9a-f]{6}$/i.test(m.bg) ? m.bg : pal[ci % pal.length] };
@@ -463,9 +463,9 @@
         <ul class="tags">${(p.tags || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <div class="card-actions">
           ${p.soldOut ? '<p class="soldout-note">Προσωρινά δεν υπάρχει</p>'
-          : hasOpts ? `<button class="btn btn--ketchup" type="button" data-customize="${p.id}" aria-label="Επιλογές: ${say}" data-cursor="TUNE"><i data-lucide="sliders-horizontal"></i><span>Επιλογές</span></button>
+          : hasOpts ? `<button class="btn" type="button" data-customize="${p.id}" aria-label="Επιλογές: ${say}" data-cursor="TUNE"><i data-lucide="sliders-horizontal"></i><span>Επιλογές</span></button>
           <button class="btn-icon" type="button" data-quick="${p.id}" aria-label="Προσθήκη στη λίστα: ${say}" title="Προσθήκη στη λίστα" data-cursor="+1"><i data-lucide="plus"></i></button>`
-          : `<button class="btn btn--ketchup" type="button" data-quick="${p.id}" aria-label="Προσθήκη στη λίστα: ${say}" data-cursor="+1"><i data-lucide="plus"></i><span>Προσθήκη</span></button>`}
+          : `<button class="btn" type="button" data-quick="${p.id}" aria-label="Προσθήκη στη λίστα: ${say}" data-cursor="+1"><i data-lucide="plus"></i><span>Προσθήκη</span></button>`}
         </div>
       </div>
       <span class="card-glare" aria-hidden="true"></span>
@@ -474,7 +474,7 @@
 
   function renderFilters() {
     const counts = products.reduce((m, p) => ((m[p.cat] = (m[p.cat] || 0) + 1), m), {});
-    const pills = [{ id: 'all', emoji: '✦', label: 'Όλα', color: '#FFC526', n: products.length }]
+    const pills = [{ id: 'all', emoji: '✦', label: 'Όλα', color: '#F37720', n: products.length }]
       .concat([{ id: 'legendary', emoji: '★', label: 'Δημοφιλή', color: '#FF9EC4', n: products.filter((p) => p.rarity === 'legendary').length }])
       .concat(CATS.map((c) => ({ ...c, n: counts[c.id] || 0 })))
       .filter((c) => c.n);
@@ -1422,7 +1422,7 @@
       <circle cx="${C}" cy="${C}" r="86" fill="#2C1D13" stroke="#140C08" stroke-width="5"/>`;
     for (let a = 0; a < 360; a += 10) { const [x1, y1] = pt(a, 64), [x2, y2] = pt(a, 80); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#4A3322" stroke-width="3" stroke-linecap="round"/>`; }
     s += `<rect x="${C - 7}" y="${C - 84}" width="14" height="52" rx="7" fill="#FFC526" stroke="#140C08" stroke-width="3.5"/>
-      <circle cx="${C}" cy="${C}" r="34" fill="#E63326" stroke="#140C08" stroke-width="4.5"/>
+      <circle cx="${C}" cy="${C}" r="34" fill="#F37720" stroke="#140C08" stroke-width="4.5"/>
       ${Art.face(C, C + 2, 1.05, true)}
     </g>`;
     s += `<g transform="translate(${C - 14} ${C - 210})"><path d="${Art.SPARKLE_D}" fill="#FFF4E0" stroke="#140C08" stroke-width="2"/></g>`;
@@ -1432,7 +1432,7 @@
   function buildRadar() {
     const svg = $('#radarMap');
     if (!svg) return;
-    const M = '#FFC526';
+    const M = '#F37720';
     const street = upper(CFG.address.replace(/\s+\d+\S*$/, ''));
     let s = '';
     s += `<g transform="rotate(-24 200 200)">`;
@@ -1450,7 +1450,7 @@
     s += `<line x1="200" y1="0" x2="200" y2="400" stroke="${M}" stroke-opacity=".22"/><line x1="0" y1="200" x2="400" y2="200" stroke="${M}" stroke-opacity=".22"/>`;
     s += `<text x="200" y="22" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" fill="${M}">N</text>`;
     [[96, 118], [292, 96], [318, 250], [120, 300], [250, 330], [70, 220]].forEach(([x, y], i) => {
-      s += `<circle cx="${x}" cy="${y}" r="4" fill="#E63326" class="map-dot" style="animation-delay:${(i * 0.6).toFixed(1)}s"/>`;
+      s += `<circle cx="${x}" cy="${y}" r="4" fill="#FFC526" class="map-dot" style="animation-delay:${(i * 0.6).toFixed(1)}s"/>`;
     });
     svg.innerHTML = s;
   }
@@ -1487,7 +1487,7 @@
   }
 
   /* ------------------------------------------------------------------ hero */
-  const HOT = ['#FFC526', '#E63326', '#FF8A1F', '#45D0C0', '#FF9EC4'];
+  const HOT = ['#F37720', '#FFC526', '#45D0C0', '#FF9EC4'];
   function splitHero() {
     $$('[data-split]').forEach((el) => {
       const text = el.textContent;
@@ -1522,7 +1522,7 @@
     if (!cv) return;
     const ctx = cv.getContext('2d');
     let w = 0, h = 0, dpr = 1, parts = [], mx = 0, my = 0, visible = true, running = false;
-    const colors = ['#FFC526', '#FF8A1F', '#E63326', '#FFE9B0'];
+    const colors = ['#F37720', '#FFC526', '#F37720', '#FFE9B0'];
     const spawn = (p, anywhere) => Object.assign(p, {
       x: Math.random() * w,
       y: anywhere ? Math.random() * h : h + Math.random() * 60,
@@ -1604,7 +1604,7 @@
     const parts = [];
     const size = () => { dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     size(); addEventListener('resize', size);
-    const colors = ['#FFF4E0', '#FFF4E0', '#FFC526', '#FF8A1F', '#E63326', '#6CCB4E'];
+    const colors = ['#FFF4E0', '#FFF4E0', '#F37720', '#F37720', '#FFC526', '#6CCB4E'];
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
       x = e.clientX; y = e.clientY;

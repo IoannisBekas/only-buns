@@ -1,12 +1,12 @@
 /* Only Buns — plain text pages (privacy, guide). Same colours as the site, no scripts needed to read them. */
-:root { --ink: #140C08; --mustard: #FFC526; --ketchup: #C8281C; --bun: #FFF4E0; --paper: #FFFBF3; --muted: #6B5B4E; --line: #E4D5BC; }
+:root { --ink: #140C08; --brand: #F37720; --brand-d: #B84804; --bun: #FFF4E0; --paper: #FFFBF3; --muted: #6B5B4E; --line: #E4D5BC; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bun); color: var(--ink); font: 500 17px/1.6 "Commissioner", system-ui, -apple-system, "Segoe UI", sans-serif; }
 .head { background: var(--ink); }
 .head a { display: inline-flex; align-items: center; gap: 12px; min-height: 64px; color: var(--bun); text-decoration: none; font: 400 1.1rem/1 "Dela Gothic One", Impact, sans-serif; text-transform: uppercase; }
-.head a:hover { color: var(--mustard); }
+.head a:hover { color: var(--brand); }
 .head img { width: 36px; height: 36px; }
 .in { max-width: 760px; margin: 0 auto; padding: 0 20px; }
 main { padding-block: 34px 70px !important; }
@@ -16,13 +16,13 @@ p, ul, ol { margin: 0 0 14px; }
 ul, ol { padding-left: 24px; }
 li { margin-bottom: 6px; }
 a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
-a:hover { color: var(--ketchup); }
+a:hover { color: var(--brand-d); }
 .meta { color: var(--muted); }
 .box { margin: 22px 0; padding: 16px 20px; border: 2.5px solid var(--ink); border-radius: 18px; background: var(--paper); }
 .box > :last-child { margin-bottom: 0; }
 .box--alert { background: #FFE39A; }
-.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--mustard); color: var(--ink); font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
-.btn:hover { background: #FFD75E; color: var(--ink); }
-:focus-visible { outline: 3px solid var(--ketchup); outline-offset: 3px; }
-.head :focus-visible { outline-color: var(--mustard); }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--brand); color: var(--ink); font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+.btn:hover { background: #FF9248; color: var(--ink); }
+:focus-visible { outline: 3px solid var(--brand-d); outline-offset: 3px; }
+.head :focus-visible { outline-color: var(--brand); }
 @media print { .head, .btn { display: none; } body { background: #fff; font-size: 11.5pt; } main { padding-block: 0 !important; } h2 { break-after: avoid; } }
