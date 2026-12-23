@@ -441,7 +441,7 @@ html.js .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none;
 .boot-failed .only-fallback, html:not(.js) .only-fallback { display: inline-flex; }
 .boot-failed :is(.preloader, .needs-js, .filterbar, #grid, .anatomy, .build-cards, .steps, .sound-btn, .motion-btn),
 html:not(.js) :is(.needs-js, .filterbar, #grid, .anatomy, .build-cards, .steps, .sound-btn, .motion-btn) { display: none !important; }
-.boot-failed .catalog-head > div:last-child, html:not(.js) .catalog-head > div:last-child { display: none; }
+.boot-failed .f-badge, html:not(.js) .f-badge, .boot-failed .catalog-head > div:last-child, html:not(.js) .catalog-head > div:last-child { display: none; }
 .boot-failed .dock, html:not(.js) .dock { grid-template-columns: repeat(4, 1fr); }
 .boot-failed [data-reveal] { opacity: 1; transform: none; }
 .boot-failed .manifesto-text .w { opacity: 1; }
@@ -958,7 +958,7 @@ legend.opt-head + * { clear: both; }
   .grid { gap: 10px; }
   .card-top { padding: 7px 8px; gap: 4px; letter-spacing: .02em; }
   .rarity { padding: 3px 6px; font-size: .48rem; letter-spacing: .02em; }
-  .card-actions .btn { font-size: .54rem; }
+  .card-actions .btn { font-size: .58rem; }
 }
 
 /* landscape phones and high zoom: the whole dialog scrolls, instead of a sliver between a fixed head and foot */

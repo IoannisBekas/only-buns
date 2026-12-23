@@ -452,7 +452,7 @@
     const say = `${esc(p.name)}, ${eur(p.price)}`, note = p.soldOut ? 'Εξαντλήθηκε' : p.badge;
     return `<article class="card card--${rarity} ${p.soldOut ? 'is-soldout' : ''}" data-id="${p.id}" data-cat="${esc(p.cat)}" style="--c:${p.bg};--bd:-${(p.no * 1.37) % 5}s">
       <div class="card-top"><span>No.${pad(p.no)}</span><span class="cat">${cat.emoji} ${esc(cat.label)}</span><span class="rarity rarity--${rarity}">${RARITY[rarity]}</span></div>
-      <button class="card-art" type="button" data-customize="${p.id}" aria-label="${hasOpts && !p.soldOut ? 'Προσαρμογή' : 'Λεπτομέρειες'}: ${esc(p.name)}, ${note ? `${esc(note)}, ` : ''}${eur(p.price)}" data-cursor="TUNE">
+      <button class="card-art" type="button" data-customize="${p.id}" aria-label="${hasOpts && !p.soldOut ? 'Επιλογές' : 'Λεπτομέρειες'}: ${esc(p.name)}, ${note ? `${esc(note)}, ` : ''}${eur(p.price)}" data-cursor="TUNE">
         ${Art.render(p.art)}
         ${p.soldOut ? '<span class="card-badge card-badge--out">Εξαντλήθηκε</span>' : p.badge ? `<span class="card-badge">${esc(p.badge)}</span>` : ''}
         <span class="price-tag ${p.price >= 100 ? 'is-long' : ''}"><span>${eur(p.price)}</span></span>
@@ -463,7 +463,7 @@
         <ul class="tags">${(p.tags || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <div class="card-actions">
           ${p.soldOut ? '<p class="soldout-note">Προσωρινά δεν υπάρχει</p>'
-          : hasOpts ? `<button class="btn btn--ketchup" type="button" data-customize="${p.id}" aria-label="Προσαρμογή: ${say}" data-cursor="TUNE"><i data-lucide="sliders-horizontal"></i><span>Προσαρμογή</span></button>
+          : hasOpts ? `<button class="btn btn--ketchup" type="button" data-customize="${p.id}" aria-label="Επιλογές: ${say}" data-cursor="TUNE"><i data-lucide="sliders-horizontal"></i><span>Επιλογές</span></button>
           <button class="btn-icon" type="button" data-quick="${p.id}" aria-label="Προσθήκη στη λίστα: ${say}" title="Προσθήκη στη λίστα" data-cursor="+1"><i data-lucide="plus"></i></button>`
           : `<button class="btn btn--ketchup" type="button" data-quick="${p.id}" aria-label="Προσθήκη στη λίστα: ${say}" data-cursor="+1"><i data-lucide="plus"></i><span>Προσθήκη</span></button>`}
         </div>
