@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400..900&family=Dela+Gothic+One&family=JetBrains+Mono:wght@500;700;800&family=Shrikhand&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=3">
+  <link rel="stylesheet" href="assets/css/style.css?v=4">
 
   <script type="application/ld+json">
   {
@@ -73,7 +73,7 @@
     </a>
     <nav class="nav-links" aria-label="Κύριο μενού">
       <a href="#menu">Menu</a>
-      <a href="#anatomy">Boss</a>
+      <a href="#anatomy" data-needs="dr-neo">Boss</a>
       <a href="#build">Build</a>
       <a href="#find">Find us</a>
     </nav>
@@ -202,7 +202,7 @@
     </section>
 
     <!-- ============================ ANATOMY OF A BOSS -->
-    <section class="anatomy" id="anatomy" data-scene="Boss">
+    <section class="anatomy" id="anatomy" data-scene="Boss" data-needs="dr-neo">
       <div class="anatomy-sticky">
         <div class="anatomy-bg-word" aria-hidden="true">DR. NEO</div>
         <div class="anatomy-copy">
@@ -269,17 +269,17 @@
           <h2 class="section-title">Build<br><span class="serif">station</span></h2>
           <p class="lead">Ξεκίνα από το Memory Card και φτιάξε το δικό σου burger: πρωτεΐνη, τυριά, toppings και specials — ή βγάλε ό,τι δεν σου κάνει από οποιοδήποτε burger.</p>
           <div class="build-cards">
-            <button type="button" class="build-card" data-customize="memory-card" style="--c:var(--bun)" data-cursor="BUILD">
+            <button type="button" class="build-card" data-needs="memory-card" data-customize="memory-card" style="--c:var(--bun)" data-cursor="BUILD">
               <span class="go"><i data-lucide="arrow-up-right"></i></span>
               <span data-art-of="memory-card"></span>
               <span class="txt"><b>Memory Card</b><small>Protein · cheese · toppings · specials</small></span>
             </button>
-            <button type="button" class="build-card" data-customize="dr-neo" style="--c:var(--ketchup)" data-cursor="POWER">
+            <button type="button" class="build-card" data-needs="dr-neo" data-customize="dr-neo" style="--c:var(--ketchup)" data-cursor="POWER">
               <span class="go"><i data-lucide="arrow-up-right"></i></span>
               <span data-art-of="dr-neo"></span>
               <span class="txt"><b>Power up Dr. Neo</b><small>Extra beef · bacon · cheddar</small></span>
             </button>
-            <button type="button" class="build-card" data-customize="crispy-crash" style="--c:var(--shake)" data-cursor="CRUNCH">
+            <button type="button" class="build-card" data-needs="crispy-crash" data-customize="crispy-crash" style="--c:var(--shake)" data-cursor="CRUNCH">
               <span class="go"><i data-lucide="arrow-up-right"></i></span>
               <span data-art-of="crispy-crash"></span>
               <span class="txt"><b>Crispy Crash</b><small>Extra chicken · ρόκα · coleslaw</small></span>
@@ -434,8 +434,9 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script src="assets/js/menu-data.js?v=3"></script>
-  <script src="assets/js/art.js?v=3"></script>
-  <script src="assets/js/app.js?v=3"></script>
+  <script src="assets/js/menu-data.js?v=4"></script>
+  <script src="assets/js/products.js?v=4"></script>
+  <script src="assets/js/art.js?v=4"></script>
+  <script src="assets/js/app.js?v=4"></script>
 </body>
 </html>

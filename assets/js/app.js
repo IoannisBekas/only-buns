@@ -8,7 +8,7 @@
   const CFG = window.SHOP_CONFIG;
   const CATS = window.SHOP_CATEGORIES;
   const OPTS = window.SHOP_OPTIONS;
-  const MENU = window.SHOP_MENU;
+  const MENU = window.SHOP_MENU.filter((m) => !m.hidden);
   const hasWA = !!CFG.whatsapp;            // no number → pickup by phone, delivery through e-food
   const known = (v) => v !== null && v !== undefined && v !== '';
   const Art = window.Art;
@@ -54,7 +54,9 @@
   MENU.forEach((m, i) => {
     const ci = (catIndex[m.cat] = (catIndex[m.cat] ?? -1) + 1);
     const pal = CARD_BG[m.cat] || ['#FFC526'];
-    byId[m.id] = { ...m, no: i + 1, bg: m.bg || pal[ci % pal.length] };
+    // skip option groups that were deleted or emptied in the admin panel
+    const opts = (m.opts || []).filter((gid) => (gid === 'remove' ? m.remove || [] : OPTS[gid]?.choices || []).length);
+    byId[m.id] = { ...m, opts, no: i + 1, bg: m.bg || pal[ci % pal.length] };
   });
   const products = MENU.map((m) => byId[m.id]);
   const catOf = (id) => CATS.find((c) => c.id === id) || CATS[0];
@@ -121,6 +123,24 @@
     return out;
   }
   const lineKey = (id, sel, notes) => `${id}|${JSON.stringify(sel)}|${notes || ''}`;
+  // A saved tray may hold products or extras that have since left the menu.
+  function restoreLines(saved) {
+    const lines = [];
+    (Array.isArray(saved) ? saved : []).forEach((l) => {
+      const p = l && byId[l.id];
+      if (!p || !(l.qty > 0)) return;
+      const sel = defaults(p);
+      p.opts.forEach((gid) => {
+        const ids = groupOf(p, gid).choices.map((c) => c.id), v = l.sel?.[gid];
+        if (Array.isArray(sel[gid])) sel[gid] = Array.isArray(v) ? v.filter((x) => ids.includes(x)) : [];
+        else if (ids.includes(v)) sel[gid] = v;
+      });
+      const clean = cleanSel(p, sel), key = lineKey(l.id, clean, l.notes), twin = lines.find((x) => x.key === key);
+      if (twin) twin.qty = Math.min(99, twin.qty + l.qty);
+      else lines.push({ key, id: l.id, sel: clean, notes: l.notes, qty: l.qty });
+    });
+    return lines;
+  }
 
   /* ------------------------------------------------------------------ sound */
   const Sound = (() => {
@@ -233,7 +253,7 @@
 
   /* ------------------------------------------------------------------ cart */
   const Cart = {
-    lines: store.get('ob-cart', []).filter((l) => l && byId[l.id] && l.qty > 0),
+    lines: restoreLines(store.get('ob-cart', [])),
     mode: store.get('ob-mode', 'delivery') === 'takeaway' ? 'takeaway' : 'delivery',
     save() {
       store.set('ob-cart', this.lines);
@@ -1150,6 +1170,8 @@
 
   const CFG_FMT = { rating: (n) => n.toFixed(1), minOrder: eurShort, freeDeliveryOver: eurShort, deliveryFee: eurShort };
   function hydrateStatic() {
+    // homepage parts that feature one product leave together with it
+    $$('[data-needs]').forEach((el) => { if (!byId[el.dataset.needs]) el.remove(); });
     $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
     $$('[data-cfg]').forEach((el) => {
       const k = el.dataset.cfg;
