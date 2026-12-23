@@ -511,6 +511,11 @@ html.js .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none;
 .hours td { padding: 7px 0; border-bottom: 1px dashed rgba(255, 244, 224, .16); }
 .hours td:last-child { text-align: right; }
 .hours tr.is-today td { color: var(--mustard); font-weight: 800; }
+.hours td span { display: block; white-space: nowrap; }
+.hours td span + span { margin-top: 6px; }
+.hours small { opacity: .7; font-size: .85em; }
+.hud p.hours-note { margin-top: 14px; font-size: .84rem; font-weight: 500; line-height: 1.4; opacity: .8; }
+.hud p.hours-note[hidden] { display: none; }
 .efood-badge { display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border: 2.5px solid var(--bun); border-radius: 16px; background: var(--ketchup); color: var(--bun); box-shadow: 4px 4px 0 var(--bun); transition: transform .25s var(--ease-spring), box-shadow .25s; }
 .efood-badge:hover { transform: translate(-2px, -2px) rotate(-1deg); box-shadow: 6px 6px 0 var(--bun); }
 .efood-badge i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--ink); color: var(--ketchup); }

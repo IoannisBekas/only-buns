@@ -23,16 +23,29 @@ window.SHOP_CONFIG = {
   instagram: 'onlybuns.burgers',
   efoodUrl: 'https://www.e-food.gr/delivery/peiraias/only-buns-8887178',
   woltUrl: 'https://wolt.com/el/grc/athens/restaurant/only-buns-nikaia-grc',
-  // Opening hours per weekday (0 = Sunday … 6 = Saturday), Athens time. A missing day is closed.
-  // A closing time earlier than the opening time means "after midnight".
-  // VERIFY: Tue–Sat come from protoetis.gr, Sunday from the Wolt delivery hours.
+  // Opening hours per weekday (0 = Sunday … 6 = Saturday), Athens time: a list of [open, close] windows.
+  // A missing day is closed. A closing time earlier than the opening time means "after midnight".
+  // VERIFY: regular Wolt hours (December 2026). In-store hours may skip the 15:00–16:00 break.
   hours: {
-    2: ['13:00', '00:00'],
-    3: ['13:00', '00:00'],
-    4: ['13:00', '00:00'],
-    5: ['13:00', '00:00'],
-    6: ['13:00', '00:00'],
-    0: ['16:00', '00:00'],
+    2: [['13:00', '15:00'], ['16:00', '00:00']],
+    3: [['13:00', '15:00'], ['16:00', '00:00']],
+    4: [['13:00', '15:00'], ['16:00', '00:00']],
+    5: [['13:00', '15:00'], ['16:00', '00:00']],
+    6: [['13:00', '00:00']],
+    0: [['16:00', '00:00']],
+  },
+  // Dates that differ from the weekly hours. [] = closed, null = unknown (the page asks guests to call).
+  // VERIFY: from the Wolt schedule shown on 23 Dec 2026. Past dates can be deleted.
+  specialHours: {
+    '2026-12-23': [['16:00', '00:00']],
+    '2026-12-24': [],
+    '2026-12-25': [],
+    '2026-12-26': [],
+    '2026-12-29': [['16:00', '00:00']],
+    '2026-12-30': [['16:00', '00:00']],
+    '2026-12-31': null,
+    '2027-01-01': null,
+    '2027-01-02': null,
   },
 };
 

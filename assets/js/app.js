@@ -1101,43 +1101,51 @@
 
   /* ------------------------------------------------------------------ static bits */
   function athensNow() {
-    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Athens', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
-    const get = (t) => parts.find((p) => p.type === t)?.value;
-    const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
-    return { day, mins: Number(get('hour')) * 60 + Number(get('minute')) };
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Athens', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    const get = (t) => Number(parts.find((p) => p.type === t)?.value);
+    return { date: Date.UTC(get('year'), get('month') - 1, get('day')), mins: get('hour') * 60 + get('minute') };
   }
   const toMins = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
   function renderStatus() {
-    const { day, mins } = athensNow();
-    // a window whose closing time is before its opening time runs past midnight
-    const win = (d) => {
-      const h = CFG.hours[(d + 7) % 7];
-      if (!h) return null;
-      const o = toMins(h[0]), c = toMins(h[1]);
-      return { o, c, h, overnight: c <= o };
+    const { date, mins } = athensNow();
+    // opening windows n days from today: [] = closed, null = unknown
+    const dayAt = (n) => {
+      const d = new Date(date + n * 864e5), key = d.toISOString().slice(0, 10), sp = CFG.specialHours || {};
+      const special = key in sp;
+      const list = special ? sp[key] : (CFG.hours[d.getUTCDay()] || []);
+      // a window whose closing time is before its opening time runs past midnight
+      const wins = list && list.map((h) => { const o = toMins(h[0]), c = toMins(h[1]); return { o, c, h, overnight: c <= o }; });
+      return { wd: d.getUTCDay(), label: `${d.getUTCDate()}/${d.getUTCMonth() + 1}`, special, wins };
     };
-    const today = win(day), yest = win(day - 1);
-    let open = false, until = '';
-    if (yest && yest.overnight && mins < yest.c) { open = true; until = yest.h[1]; }
-    else if (today && mins >= today.o && (today.overnight || mins < today.c)) { open = true; until = today.h[1]; }
+    const today = dayAt(0);
+    const cur = (dayAt(-1).wins || []).find((w) => w.overnight && mins < w.c)
+      || (today.wins || []).find((w) => mins >= w.o && (w.overnight || mins < w.c));
+    const later = (today.wins || []).find((w) => mins < w.o);
+    const open = !!cur;
     let text;
-    if (open) text = `Open now · έως ${until}`;
-    else if (today && mins < today.o) text = `Closed · ανοίγει ${today.h[0]}`;
+    if (open) text = `Open now · έως ${cur.h[1]}`;
+    else if (!today.wins) text = 'Κάλεσε για ωράριο';
+    else if (later) text = `Closed · ανοίγει ${later.h[0]}`;
     else {
       const abbr = ['Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ'];
-      const ahead = [1, 2, 3, 4, 5, 6, 7].find((n) => CFG.hours[(day + n) % 7]);
-      const d = (day + ahead) % 7;
-      text = ahead ? `Closed · ${ahead === 1 ? 'αύριο' : abbr[d]} ${CFG.hours[d][0]}` : 'Closed';
+      const n = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((i) => { const w = dayAt(i).wins; return !w || w.length; });
+      const next = n && dayAt(n);
+      text = next && next.wins ? `Closed · ${n === 1 ? 'αύριο' : abbr[next.wd]} ${next.wins[0].h[0]}` : 'Closed';
     }
     $$('[data-status]').forEach((el) => {
       el.classList.toggle('is-closed', !open);
       const t = el.querySelector('[data-status-text]'); if (t) t.textContent = text;
     });
+    // the table covers today and the next six days, so special dates replace the weekly hours
     const names = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
-    const order = [1, 2, 3, 4, 5, 6, 0];
+    const week = [0, 1, 2, 3, 4, 5, 6].map(dayAt);
+    const cell = (w) => !w ? 'Κάλεσε μας' : w.length ? w.map((x) => `<span>${x.h.join(' – ')}</span>`).join('') : 'Κλειστά';
     const tb = $('#hours tbody');
-    if (tb) tb.innerHTML = order.map((d) => `<tr class="${d === day ? 'is-today' : ''}"><td>${names[d]}</td><td>${CFG.hours[d] ? CFG.hours[d].join(' – ') : 'Κλειστά'}</td></tr>`).join('');
+    if (tb) tb.innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => week.find((x) => x.wd === d))
+      .map((x) => `<tr class="${x === week[0] ? 'is-today' : ''}"><td>${names[x.wd]}${x.special ? ` <small>${x.label}</small>` : ''}</td><td>${cell(x.wins)}</td></tr>`).join('');
+    const note = $('#hoursNote');
+    if (note) note.hidden = !week.some((x) => x.special);
   }
 
   const CFG_FMT = { rating: (n) => n.toFixed(1), minOrder: eurShort, freeDeliveryOver: eurShort, deliveryFee: eurShort };

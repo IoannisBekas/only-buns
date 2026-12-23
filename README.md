@@ -15,14 +15,14 @@ It's a static single page with no build step. Plain HTML/CSS/JS, plus GSAP, Leni
 
 ## Editing the menu & shop details
 Everything editable lives in **`assets/js/menu-data.js`**:
-- `SHOP_CONFIG`: name, phone, WhatsApp number, address, rating, delivery terms, hours, Instagram, e-food and Wolt links
+- `SHOP_CONFIG`: name, phone, WhatsApp number, address, rating, delivery terms, weekly hours, special dates (holidays), Instagram, e-food and Wolt links
 - `SHOP_OPTIONS`: paid extras per burger
 - `SHOP_MENU`: products (name, price, description, tags, illustration recipe, options)
 
 The brand name, address and phone also appear in `index.html` (title, meta tags, JSON-LD, hero, footer), and the name is in `assets/img/og.jpg`.
 
 ## Where the data comes from
-Menu, prices, extras and rating come from the shop's public Wolt listing (December 2026), so they can differ from e-food or in-store prices. Lines marked `// VERIFY` still need the shop's confirmation: opening hours, WhatsApp number, and own-delivery minimum and fees. Wolt's six combo deals are left out because their listed prices don't show the advertised discount.
+Menu, prices, extras, opening hours and rating come from the shop's public Wolt listing (December 2026), so they can differ from e-food or in-store prices. Lines marked `// VERIFY` still need the shop's confirmation: opening hours, WhatsApp number, and own-delivery minimum and fees. Wolt's six combo deals are left out because their listed prices don't show the advertised discount: the one-burger combo costs 1,00€ more than its parts.
 
 ## Assets
 - `assets/img/logo-mark.svg`: line-art burger mascot, used as a CSS mask (preloader, nav, sign, footer)
