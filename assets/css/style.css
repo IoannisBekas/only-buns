@@ -30,7 +30,8 @@
   --gutter: clamp(16px, 4vw, 56px);
 
   --burst: polygon(50% 0%, 59.1% 10%, 71.7% 5%, 75.6% 17.9%, 89.1% 18.8%, 86.9% 32.2%, 98.7% 38.9%, 91% 50%, 98.7% 61.1%, 86.9% 67.8%, 89.1% 81.2%, 75.6% 82.1%, 71.7% 95%, 59.1% 90%, 50% 100%, 40.9% 90%, 28.3% 95%, 24.4% 82.1%, 10.9% 81.2%, 13.1% 67.8%, 1.3% 61.1%, 9% 50%, 1.3% 38.9%, 13.1% 32.2%, 10.9% 18.8%, 24.4% 17.9%, 28.3% 5%, 40.9% 10%);
-  --logo: url(../img/logo-mark.svg);
+  --logo: url(../img/logo-mark.svg?v=2); /* the shop's logo, in its own colours */
+  --brand: #F37720; /* the orange behind the logo */
 }
 
 /* ------------------------------------------------------------------ base */
@@ -150,7 +151,7 @@ a.pill:hover { background: var(--mustard); color: var(--ink); }
 .preloader { display: none; }
 html.js .preloader {
   position: fixed; inset: 0; z-index: 300; display: grid; place-items: center;
-  background: var(--mustard); color: var(--ink);
+  background: var(--brand); color: var(--ink);
   clip-path: inset(0 0 0 0);
   transition: clip-path .7s var(--ease-out);
 }
@@ -159,9 +160,9 @@ html.js .preloader { animation: preGone .01s 6s both; }
 @keyframes preGone { to { visibility: hidden; } }
 html.js .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none; }
 .preloader-inner { display: grid; justify-items: center; gap: 18px; text-align: center; padding: 24px; }
-.preloader-logo { width: clamp(140px, 22vw, 200px); aspect-ratio: 240 / 232; position: relative; }
-.preloader-logo i { position: absolute; inset: 0; background: var(--ink); -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
-.preloader-logo i:first-child { opacity: .14; }
+.preloader-logo { width: clamp(130px, 20vw, 180px); aspect-ratio: 457 / 519; position: relative; }
+.preloader-logo i { position: absolute; inset: 0; background: var(--logo) center / contain no-repeat; }
+.preloader-logo i:first-child { opacity: .2; }
 .preloader-logo i:last-child { clip-path: inset(calc(100% - var(--p, 0%)) 0 0 0); }
 .preloader-count { font: 400 clamp(3.4rem, 10vw, 6.4rem)/.85 var(--f-display); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 .preloader-bar { width: min(320px, 70vw); height: 12px; border: 2.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--bun); }
@@ -199,8 +200,8 @@ html.js .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none;
 .motion-btn.is-off .icon + .icon { display: block; }
 .motion-btn[hidden] { display: none; }
 .brand { display: flex; align-items: center; gap: 10px; font: 400 1.05rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .01em; }
-.brand-mark { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--mustard); border: 2.5px solid var(--ink); overflow: hidden; flex: none; }
-.brand-mark i { position: absolute; inset: 7px 6px 8px; background: var(--ink); -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+.brand-mark { position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--brand); border: 2.5px solid var(--ink); overflow: hidden; flex: none; }
+.brand-mark i { position: absolute; inset: 4px 4px 5px; background: var(--logo) center / contain no-repeat; }
 .brand-word b { font-weight: 400; color: var(--ketchup); }
 .nav-links { display: flex; gap: 4px; }
 .nav-links a { padding: .7em 1em; border-radius: 999px; font: 800 .78rem/1 var(--f-body); letter-spacing: .06em; text-transform: uppercase; border: 2px solid transparent; transition: background-color .2s, border-color .2s, transform .2s var(--ease-spring); }
@@ -301,15 +302,12 @@ html.js .preloader.is-done { clip-path: inset(0 0 100% 0); pointer-events: none;
   animation: spin 50s linear infinite; }
 .sign-glass {
   position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 34% 28%, #FF7A5C 0%, var(--ketchup) 40%, #8E1510 100%);
+  background: var(--brand);
   border: 4px solid var(--ink);
-  box-shadow: 0 0 0 16px var(--mustard), 0 0 0 20px var(--ink), 0 40px 120px -20px rgba(230, 51, 38, .85);
+  box-shadow: 0 0 0 16px var(--mustard), 0 0 0 20px var(--ink), 0 40px 120px -20px rgba(243, 119, 32, .7);
 }
-.sign-glass::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 244, 224, .9) 1.2px, transparent 1.8px); background-size: 16px 16px; opacity: .16; }
-.sign-glass::after { content: ""; position: absolute; inset: 6% 10% auto auto; width: 42%; height: 26%; border-radius: 50%; border-top: 10px solid rgba(255, 255, 255, .4); transform: rotate(28deg); filter: blur(.5px); }
-.sign-logo { position: absolute; inset: 16% 15% 17%; background: var(--bun); -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; animation: bob 6s ease-in-out infinite, neon 7s steps(1) infinite; }
+.sign-logo { position: absolute; inset: 15% 15% 20%; background: var(--logo) center / contain no-repeat; animation: bob 6s ease-in-out infinite; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2.5%) rotate(-1.5deg); } }
-@keyframes neon { 0%, 90%, 92%, 95%, 100% { opacity: 1; } 91% { opacity: .35; } 93% { opacity: .7; } 94% { opacity: .25; } }
 .sign-bulbs { position: absolute; inset: -20px; pointer-events: none; overflow: visible; }
 .sign-bulbs circle { fill: var(--bun); stroke: var(--ink); stroke-width: .5; animation: bulb 1.1s steps(1) infinite; }
 .sign-bulbs circle:nth-child(even) { animation-delay: -.55s; }
@@ -567,7 +565,7 @@ html:not(.js) :is(.needs-js, .filterbar, #grid, .anatomy, .build-cards, .steps, 
 .footer-marquee .ticker-track > span em { font-style: normal; color: var(--mustard); -webkit-text-stroke: 0; }
 .footer-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(24px, 5vw, 70px); align-items: center; padding: clamp(40px, 6vw, 70px) 0; }
 .footer-logo { display: grid; justify-items: center; gap: 12px; }
-.footer-logo i { width: clamp(140px, 15vw, 200px); aspect-ratio: 240 / 232; background: var(--bun); -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+.footer-logo i { width: clamp(140px, 15vw, 200px); aspect-ratio: 1; border-radius: 50%; background: var(--logo) center / auto 66% no-repeat var(--brand); }
 .footer-logo span { font: 400 clamp(1.3rem, 2.2vw, 1.8rem)/.95 var(--f-display); text-transform: uppercase; text-align: center; color: var(--mustard); }
 .footer-main .big { font: 400 clamp(2rem, 4.6vw, 4.4rem)/1 var(--f-display); text-transform: uppercase; margin: 0; }
 .footer-main .big .serif { color: var(--mustard); text-transform: none; }

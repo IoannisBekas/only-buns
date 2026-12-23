@@ -13,6 +13,7 @@ A static site with no build step and no server: plain HTML, CSS and JavaScript. 
 | `assets/js/menu-data.js` | Phone, address, rating, delivery terms, links, categories, allergen names. Edited by hand |
 | `assets/js/app.js` | Menu, product options, order list, hours, animation |
 | `assets/js/art.js` | Draws the product illustrations |
+| `assets/img/` | The shop's logo: `logo-mark.svg` (burger only, traced from the original), `logo.png` (round, for search engines), the tab and home-screen icons, and `og.jpg`, the picture shown when the link is shared. The logo's orange is `#F37720` |
 | `assets/vendor/` | GSAP 3.12.5, ScrollTrigger, Lenis 1.1.13, and the Lucide 0.468.0 icons in use |
 | `admin/` | Admin panel, and `guide.html`, a one-page guide in Greek for the shop |
 
