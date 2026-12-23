@@ -1,7 +1,7 @@
 /* ==========================================================================
    Only Buns — sticker illustration engine
    Every product visual is a small inline SVG built from a recipe in
-   menu-data.js (art: { kind, ...options }). Flat fills + thick ink outline.
+   products.js (art: { kind, ...options }). Flat fills + thick ink outline.
    ========================================================================== */
 (function () {
   const INK = '#140C08';
@@ -482,14 +482,27 @@
   // Two products side by side; the second one sits in front
   R.duo = (a, withFace) => {
     const [x, y] = a.items;
-    const draw = (it, f) => (R[it.kind] || R.burger)(it, f);
+    const draw = (it, f) => recipeOf(it.kind === 'duo' ? '' : it.kind)(it, f);
     return `<g transform="translate(78 -2) scale(.6)">${draw(x, false)}</g><g transform="translate(-4 50) scale(.74)">${draw(y, withFace)}</g>`;
   };
 
+  // Recipe values end up inside SVG markup, so anything but a colour, a keyword, a number or true/false is dropped.
+  const SAFE = /^(#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z0-9-]{1,20})$/i;
+  function clean(v, depth = 0) {
+    if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) return v;
+    if (typeof v === 'string') return SAFE.test(v) ? v : undefined;
+    if (!v || typeof v !== 'object' || depth > 3) return undefined;
+    if (Array.isArray(v)) return v.map((x) => clean(x, depth + 1)).filter((x) => x !== undefined);
+    const out = {};
+    Object.keys(v).forEach((k) => { const c = clean(v[k], depth + 1); if (c !== undefined) out[k] = c; });
+    return out;
+  }
+  const recipeOf = (kind) => (Object.prototype.hasOwnProperty.call(R, kind) ? R[kind] : R.burger);
   function render(art, opts = {}) {
     const withFace = opts.face !== false;
-    const recipe = R[art && art.kind] || R.burger;
-    return `<svg class="art ${opts.cls || ''}" viewBox="0 0 200 200" aria-hidden="true" focusable="false">${recipe(art || {}, withFace)}</svg>`;
+    const a = clean(art) || {};
+    if (a.kind === 'duo' && !(Array.isArray(a.items) && a.items.length === 2)) a.kind = 'burger';
+    return `<svg class="art" viewBox="0 0 200 200" aria-hidden="true" focusable="false">${recipeOf(a.kind)(a, withFace)}</svg>`;
   }
 
   /* ------------------------------------------------------------ scene pieces */

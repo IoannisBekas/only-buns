@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#140C08">
   <title>Only Buns · Διαχείριση</title>
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400..900&family=Dela+Gothic+One&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=1">
+  <link rel="stylesheet" href="../assets/css/fonts.css">
+  <link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
   <noscript><p class="noscript">Η διαχείριση χρειάζεται JavaScript.</p></noscript>
@@ -39,11 +39,12 @@
         <label class="field"><span>Κλειδί GitHub</span>
           <input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required></label>
         <label class="field"><span>Κωδικός για αυτή τη συσκευή <em>προαιρετικό</em></span>
-          <input type="password" name="pass" autocomplete="new-password" minlength="8">
-          <small>Τουλάχιστον 8 χαρακτήρες. Το κλειδί μένει κρυπτογραφημένο σε αυτόν τον browser και την επόμενη φορά γράφεις μόνο τον κωδικό. Χωρίς κωδικό, θα χρειάζεσαι το κλειδί κάθε φορά.</small></label>
+          <input type="password" name="pass" autocomplete="new-password">
+          <small>Τουλάχιστον 12 χαρακτήρες, π.χ. μια μικρή φράση. Το κλειδί μένει κρυπτογραφημένο σε αυτόν τον browser και την επόμενη φορά γράφεις μόνο τον κωδικό. Χωρίς κωδικό, θα χρειάζεσαι το κλειδί κάθε φορά.</small></label>
         <button class="btn btn--main" type="submit">Σύνδεση</button>
       </form>
       <p class="error" id="gateError" role="alert" hidden></p>
+      <p class="note" id="revoke" role="status" hidden>Το κλειδί σβήστηκε από εδώ, αλλά ισχύει ακόμα στο GitHub. Αν δεν το χρειάζεσαι, σβήσ’ το και από τη <a id="keysLink" target="_blank" rel="noopener noreferrer">λίστα με τα κλειδιά σου</a>.</p>
     </div>
   </main>
 
@@ -52,17 +53,20 @@
     <header class="top">
       <div class="top-in">
         <img src="../assets/img/favicon.svg" alt="" width="34" height="34">
-        <b class="brand">Only Buns<small>Διαχείριση</small></b>
+        <h1 class="brand" id="panelTitle" tabindex="-1">Only Buns<small>Διαχείριση</small></h1>
         <nav class="tabs" aria-label="Ενότητες">
           <button type="button" data-act="tab" data-tab="menu">Προϊόντα</button>
           <button type="button" data-act="tab" data-tab="extras">Extra</button>
+          <button type="button" data-act="tab" data-tab="shop">Κατάστημα</button>
         </nav>
-        <a class="link" href="../" target="_blank" rel="noopener">Δες το site</a>
+        <a class="link" href="guide.html" target="_blank" rel="noopener">Οδηγός</a>
+        <a class="link" href="../" target="_blank" rel="noopener">Site</a>
         <button class="link" type="button" data-act="logout">Έξοδος</button>
       </div>
     </header>
 
     <main class="wrap">
+      <p class="note" id="notice" role="status" hidden></p>
       <section id="tabMenu">
         <div class="bar">
           <label class="search"><span class="sr-only">Αναζήτηση προϊόντος</span>
@@ -70,12 +74,14 @@
           <button class="btn btn--main" type="button" data-act="new">+ Νέο προϊόν</button>
         </div>
         <div class="cats" id="cats" role="toolbar" aria-label="Κατηγορίες"></div>
+        <p class="hint" id="todo" hidden></p>
         <div id="list"></div>
       </section>
       <section id="tabExtras" hidden>
         <p class="hint">Κάθε ομάδα μπορεί να μπει σε ένα ή περισσότερα προϊόντα. Αν αλλάξεις μια τιμή εδώ, αλλάζει σε όλα όσα χρησιμοποιούν την ομάδα.</p>
         <div id="groups"></div>
       </section>
+      <section id="tabShop" hidden><div id="shop"></div></section>
     </main>
 
     <div class="save" id="save" hidden>
@@ -89,10 +95,11 @@
 
   <dialog id="editor" class="sheet" aria-labelledby="edTitle"></dialog>
   <dialog id="review" class="sheet sheet--small" aria-labelledby="rvTitle"></dialog>
+  <dialog id="history" class="sheet sheet--small" aria-labelledby="hsTitle"></dialog>
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
-  <script src="../assets/js/menu-data.js?v=4"></script>
-  <script src="../assets/js/art.js?v=4"></script>
-  <script src="admin.js?v=1"></script>
+  <script defer src="../assets/js/menu-data.js?v=5"></script>
+  <script defer src="../assets/js/art.js?v=5"></script>
+  <script defer src="admin.js?v=2"></script>
 </body>
 </html>

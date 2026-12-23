@@ -1,0 +1,5 @@
+# Read by search engines only when the site has its own domain (they look for this file at the root of the host).
+User-agent: *
+Allow: /
+
+Sitemap: https://ioannisbekas.github.io/patty-gang/sitemap.xml

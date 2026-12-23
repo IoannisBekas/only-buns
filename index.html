@@ -3,31 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Only files from this site may run or load. The sha256 belongs to the inline script below: if that script changes, so must the hash (see README). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+w6fICz8ija5vdPPPLpZUyWtlHJY12bAI5VEbb2Mqqw='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Only Buns — Smashed burgers · Νίκαια</title>
-  <meta name="description" content="Only Buns: smashed burgers από 100% μοσχαρίσιο κιμά, crispy chicken, Xp Fries & dips στη Νίκαια. Λεωφ. 28ης Οκτωβρίου 34 · 211 110 4463.">
+  <meta name="description" content="Only Buns: smashed burgers, crispy chicken, Xp Fries &amp; dips στη Νίκαια. Μενού, τιμές και ωράριο. Λεωφ. 28ης Οκτωβρίου 34 · 211 110 4463.">
   <meta name="theme-color" content="#140C08">
+  <link rel="canonical" href="https://ioannisbekas.github.io/patty-gang/">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Only Buns">
+  <meta property="og:locale" content="el_GR">
+  <meta property="og:url" content="https://ioannisbekas.github.io/patty-gang/">
   <meta property="og:title" content="Only Buns — Smashed burgers · Νίκαια">
-  <meta property="og:description" content="Το burger spot της παιδικής σου ηλικίας. Memory Card, Dr. Neo, Spicy Spyro & Xp Fries.">
-  <meta property="og:image" content="assets/img/og.jpg">
+  <meta property="og:description" content="Το burger spot της παιδικής σου ηλικίας. Burgers, crispy chicken, Xp Fries &amp; dips στη Νίκαια.">
+  <meta property="og:image" content="https://ioannisbekas.github.io/patty-gang/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Only Buns, smashed burgers στη Νίκαια">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 
-  <script>document.documentElement.classList.add('js');</script>
+  <!-- Shows the loading screen, and swaps it for phone and order links if the site's code fails or takes over 7 seconds. -->
+  <script>(function(w,d){var h=d.documentElement;h.classList.add('js');function fail(){if(!w.OB_READY)h.classList.add('boot-failed')}w.addEventListener('error',function(e){var s=(e.target&&e.target.src)||e.filename||'';if(s.indexOf('/assets/')>-1)fail()},true);setTimeout(fail,7000)})(window,document);</script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400..900&family=Dela+Gothic+One&family=JetBrains+Mono:wght@500;700;800&family=Shrikhand&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=4">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/commissioner-1.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/dela-gothic-one-2.woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/fonts.css?v=5">
+  <link rel="stylesheet" href="assets/css/style.css?v=5">
 
-  <script type="application/ld+json">
+  <!-- app.js adds the opening hours and the menu to this block -->
+  <script type="application/ld+json" id="ld">
   {
     "@context": "https://schema.org",
     "@type": "Restaurant",
     "name": "Only Buns",
-    "image": "assets/img/og.jpg",
+    "url": "https://ioannisbekas.github.io/patty-gang/",
+    "image": "https://ioannisbekas.github.io/patty-gang/assets/img/og.jpg",
     "telephone": "+30 211 110 4463",
     "address": {
       "@type": "PostalAddress",
@@ -36,6 +48,7 @@
       "postalCode": "18451",
       "addressCountry": "GR"
     },
+    "geo": { "@type": "GeoCoordinates", "latitude": 37.970, "longitude": 23.639 },
     "sameAs": ["https://www.instagram.com/onlybuns.burgers/"],
     "servesCuisine": ["Burgers", "American", "Street food"],
     "priceRange": "€€"
@@ -43,7 +56,7 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#menu">Skip to menu</a>
+  <a class="skip-link" href="#menu">Πήγαινε στο μενού</a>
 
   <!-- ============================ PRELOADER -->
   <div class="preloader" id="preloader" aria-hidden="true">
@@ -51,7 +64,7 @@
       <div class="preloader-logo"><i></i><i></i></div>
       <div class="preloader-count" id="preCount">000</div>
       <div class="preloader-bar"><span></span></div>
-      <div class="mono" style="font-size:.72rem;font-weight:700">Loading save file · Slot 1</div>
+      <div class="mono" lang="en" style="font-size:.72rem;font-weight:700">Loading save file · Slot 1</div>
     </div>
   </div>
 
@@ -72,26 +85,29 @@
       <span class="brand-word">Only <b>Buns</b></span>
     </a>
     <nav class="nav-links" aria-label="Κύριο μενού">
-      <a href="#menu">Menu</a>
-      <a href="#anatomy" data-needs="dr-neo">Boss</a>
-      <a href="#build">Build</a>
-      <a href="#find">Find us</a>
+      <a href="#menu">Μενού</a>
+      <a href="#anatomy" data-needs="dr-neo" lang="en">Boss</a>
+      <a href="#build">Φτιάξε το</a>
+      <a href="#find">Πού είμαστε</a>
     </nav>
     <div class="nav-right">
-      <span class="pill status" data-status><span class="status-dot"></span><span data-status-text>Open</span></span>
-      <button class="btn-icon sound-btn" id="soundBtn" type="button" aria-pressed="false" aria-label="Ήχος on/off" data-cursor="SIZZLE">
+      <span class="pill status is-unknown" data-status><span class="status-dot"></span><span data-status-text>Κάλεσε για ωράριο</span></span>
+      <button class="btn-icon motion-btn" id="motionBtn" type="button" aria-pressed="false" aria-label="Παύση κίνησης" title="Παύση κίνησης">
+        <i data-lucide="pause"></i><i data-lucide="play"></i>
+      </button>
+      <button class="btn-icon sound-btn" id="soundBtn" type="button" aria-pressed="false" aria-label="Ήχος" title="Ήχος" data-cursor="SIZZLE">
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       </button>
-      <button class="cart-btn" type="button" data-open-cart aria-label="Άνοιγμα παραγγελίας">
+      <button class="cart-btn needs-js" type="button" data-open-cart data-cart-label="Η λίστα σου">
         <i data-lucide="shopping-bag"></i>
         <span class="cart-total" data-cart-total>0,00€</span>
-        <span class="cart-count" data-cart-count>0</span>
+        <span class="cart-count" data-cart-count aria-hidden="true">0</span>
       </button>
     </div>
   </header>
 
   <!-- heat meter -->
-  <nav class="altimeter" aria-label="Section progress">
+  <nav class="altimeter" aria-label="Ενότητες της σελίδας">
     <svg class="altimeter-icon" id="altIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
     <ol id="altList"></ol>
   </nav>
@@ -106,9 +122,9 @@
       <div class="hero-grid wrap">
         <div class="hero-copy">
           <div class="hero-meta" data-hero-in>
-            <span class="pill status" data-status><span class="status-dot"></span><span data-status-text>Open</span></span>
+            <span class="pill status is-unknown" data-status><span class="status-dot"></span><span data-status-text>Κάλεσε για ωράριο</span></span>
             <span class="pill"><i data-lucide="map-pin" style="width:14px;height:14px"></i> <span data-cfg="area">Νίκαια</span></span>
-            <span class="pill">★ <span data-cfg="rating">9.0</span>/10 · <span data-cfg="reviews">20</span> αξιολογήσεις Wolt</span>
+            <a class="pill" data-wolt href="https://wolt.com/el/grc/athens/restaurant/only-buns-nikaia-grc" target="_blank" rel="noopener">★ <span data-cfg="rating">9.0</span>/10 · <span data-cfg="reviews">20</span> αξιολογήσεις Wolt · <span data-cfg="ratingDate">12/2026</span></a>
           </div>
 
           <h1 class="hero-title">
@@ -122,11 +138,12 @@
 
           <p class="hero-sub" data-hero-in>
             Το burger spot της παιδικής σου ηλικίας: ένα comeback στα 90s και το Y2K, στη <strong data-cfg="address">Λεωφ. 28ης Οκτωβρίου 34</strong>.
-            Burgers από 100% μοσχαρίσιο κιμά, crispy chicken, Xp Fries &amp; dips. Διάλεξε παίκτη: <strong>Memory Card</strong>, <strong>Dr. Neo</strong> ή <strong>Spicy Spyro</strong>;
+            Smashed burgers, crispy chicken, Xp Fries &amp; dips. Διάλεξε παίκτη και στήσ' τον όπως τον θες.
           </p>
           <div class="hero-ctas" data-hero-in>
-            <a href="#menu" class="btn btn--lg" data-magnetic data-cursor="HUNGRY?"><i data-lucide="utensils-crossed"></i> See the menu</a>
-            <button type="button" class="btn btn--ketchup btn--lg" data-open-cart data-magnetic data-cursor="ORDER"><i data-lucide="shopping-bag"></i> Order now</button>
+            <a href="#menu" class="btn btn--lg" data-magnetic data-cursor="HUNGRY?"><i data-lucide="utensils-crossed"></i> Δες το μενού</a>
+            <button type="button" class="btn btn--ketchup btn--lg needs-js" data-order-now data-magnetic data-cursor="ORDER"><i data-lucide="shopping-bag"></i> Παράγγειλε</button>
+            <a class="btn btn--ketchup btn--lg only-fallback" href="tel:+302111104463">Κάλεσε 211 110 4463</a>
           </div>
         </div>
 
@@ -151,19 +168,19 @@
         </div>
       </div>
 
-      <div class="scroll-cue" aria-hidden="true"><i></i>Scroll for the boss</div>
+      <div class="scroll-cue" aria-hidden="true"><i></i><span lang="en">Scroll for the boss</span></div>
     </section>
 
     <!-- ============================ TICKERS -->
     <div class="tickers">
       <div class="ticker ticker--mustard" role="note" id="infoTicker">
         <div class="ticker-track" data-marquee aria-hidden="true"><span>
-          <span data-cfg="address">Λεωφ. 28ης Οκτωβρίου 34</span>, <span data-cfg="area">Νίκαια</span> <svg data-spark></svg> Call <span data-cfg="phoneDisplay">211 110 4463</span> <svg data-spark></svg> <span data-cfg="rating">9.0</span>/10 · <span data-cfg="reviews">20</span> αξιολογήσεις Wolt <svg data-spark></svg> Delivery μέσω e-food &amp; Wolt <svg data-spark></svg>
+          <span data-cfg="address">Λεωφ. 28ης Οκτωβρίου 34</span>, <span data-cfg="area">Νίκαια</span> <svg data-spark></svg> Κάλεσε <span data-cfg="phoneDisplay">211 110 4463</span> <svg data-spark></svg> <span data-cfg="rating">9.0</span>/10 · <span data-cfg="reviews">20</span> αξιολογήσεις Wolt <svg data-spark></svg> Delivery μέσω e-food &amp; Wolt <svg data-spark></svg>
         </span></div>
       </div>
-      <div class="ticker ticker--ketchup" aria-hidden="true">
+      <div class="ticker ticker--ketchup" aria-hidden="true" lang="en">
         <div class="ticker-track" data-marquee><span>
-          Memory Card <svg data-spark></svg> Dr. Neo <svg data-spark></svg> Truffle Yoshi <svg data-spark></svg> Spicy Spyro <svg data-spark></svg> Cebollitas <svg data-spark></svg> Crispy Crash <svg data-spark></svg> Donatello Sticks <svg data-spark></svg> Wolverings <svg data-spark></svg>
+          Burgers <svg data-spark></svg> Crispy chicken <svg data-spark></svg> Xp Fries <svg data-spark></svg> Dips <svg data-spark></svg> Salads <svg data-spark></svg> Soft drinks <svg data-spark></svg> Beers <svg data-spark></svg>
         </span></div>
       </div>
     </div>
@@ -171,11 +188,11 @@
     <!-- ============================ MANIFESTO -->
     <section class="manifesto" id="code" data-scene="Code">
       <div class="wrap">
-        <span class="eyebrow">The cheat code // 034</span>
-        <p class="manifesto-text" data-words>
-          We stack <span class="serif">100% beef</span> in a soft brioche
+        <span class="eyebrow" lang="en">The cheat code // 034</span>
+        <p class="manifesto-text" data-words lang="en">
+          We stack <span class="serif">beef</span> &amp; <span class="serif">chicken</span> in a soft brioche
           <span class="inline-sticker" style="--c:#FFC526;--r:-6deg" data-mini='{"kind":"burger","seeds":false,"cheese":true,"over":["onion"],"sauce":"#FF8A3D"}'></span>,
-          name it after your <span class="serif">childhood</span> heroes <span class="inline-sticker" style="--c:#45D0C0;--r:5deg" data-mini='{"kind":"fries","box":"#E63326"}'></span>
+          go heavy on the <span class="serif">sauce</span> <span class="inline-sticker" style="--c:#45D0C0;--r:5deg" data-mini='{"kind":"fries","box":"#E63326"}'></span>
           &amp; serve it like it's still <span class="serif">1999</span>
           <span class="inline-sticker" style="--c:#FFF4E0;--r:-3deg" data-mini='{"kind":"can","color":"#D7261E","accent":"#FFF4E0"}'></span>.
         </p>
@@ -183,11 +200,11 @@
         <div class="stats">
           <div class="stat" data-reveal style="--r:-2deg;--c:var(--mustard)">
             <span class="stat-ico"><i data-lucide="star"></i></span>
-            <b data-count="9.0" data-decimals="1" data-cfg="rating">9.0</b><span>Wolt score / 10</span><small>από <span data-cfg="reviews">20</span> αξιολογήσεις</small>
+            <b data-count="9.0" data-decimals="1" data-cfg="rating">9.0</b><span>στα 10, στο Wolt</span><small><span data-cfg="reviews">20</span> αξιολογήσεις, <span data-cfg="ratingDate">12/2026</span></small>
           </div>
           <div class="stat" data-reveal style="--r:1.5deg;--c:var(--teal);--rd:.08s">
-            <span class="stat-ico"><i data-lucide="beef"></i></span>
-            <b><span data-count="100">100</span>%</b><span>Beef</span><small>μοσχαρίσιος κιμάς</small>
+            <span class="stat-ico"><i data-lucide="utensils"></i></span>
+            <b data-count="37" data-cat-count="all">37</b><span>Επιλογές</span><small>σε όλο το μενού</small>
           </div>
           <div class="stat" data-reveal style="--r:-1deg;--c:var(--pickle);--rd:.16s">
             <span class="stat-ico"><i data-lucide="gamepad-2"></i></span>
@@ -206,22 +223,22 @@
       <div class="anatomy-sticky">
         <div class="anatomy-bg-word" aria-hidden="true">DR. NEO</div>
         <div class="anatomy-copy">
-          <span class="eyebrow">Final boss // Dr. Neo</span>
-          <h2 class="section-title sticker-text">Anatomy<br>of a <span class="serif">boss</span></h2>
+          <span class="eyebrow" lang="en">Final boss // Dr. Neo</span>
+          <h2 class="section-title sticker-text" lang="en">Anatomy<br>of a <span class="serif">boss</span></h2>
           <p>Κάνε scroll για να αποσυναρμολογήσεις το Dr. Neo Beef Burger — εννέα στρώσεις, διπλό μπιφτέκι από 100% μοσχαρίσιο κιμά.</p>
           <div class="anatomy-hud">
-            <div><span>Stack height</span><b data-stack-h>0.0 cm</b></div>
-            <div><span>Layers scanned</span><b data-stack-n>0/9</b></div>
+            <div aria-hidden="true"><span lang="en">Stack height</span><b data-stack-h>0.0 cm</b></div>
+            <div aria-hidden="true"><span lang="en">Layers scanned</span><b data-stack-n>0/9</b></div>
           </div>
         </div>
         <div class="stack" id="stack" aria-label="Dr. Neo Beef Burger: brioche, BBQ sauce, πίκλα κρεμμύδι, cheddar, μπιφτέκι, μπέικον, μπιφτέκι, iceberg & ντομάτα, βάση brioche" role="img"></div>
         <div class="anatomy-card">
-          <span class="mono">Dr. Neo · ★ Legendary</span>
+          <span class="mono">Dr. Neo · ★ Δημοφιλές</span>
           <h3>Dr. Neo Beef Burger</h3>
           <p>Διπλό μπιφτέκι, cheddar, μπέικον, πίκλα κρεμμύδι, iceberg, ντομάτα &amp; BBQ sauce σε brioche.</p>
           <div class="row">
             <span class="price" data-price-of="dr-neo">10,80€</span>
-            <button type="button" class="btn btn--ink btn--sm" data-customize="dr-neo" data-cursor="GRAB"><i data-lucide="flame"></i> Grab it</button>
+            <button type="button" class="btn btn--ink btn--sm" data-customize="dr-neo" aria-label="Διάλεξέ το: Dr. Neo Beef Burger" data-cursor="GRAB"><i data-lucide="flame"></i> Διάλεξέ το</button>
           </div>
         </div>
         <div class="anatomy-progress" aria-hidden="true"><i></i></div>
@@ -233,16 +250,26 @@
       <div class="wrap">
         <div class="catalog-head">
           <div>
-            <span class="eyebrow">Section 04 // the menu</span>
-            <h2 class="section-title">Choose<br>your <span class="serif">player</span></h2>
+            <span class="eyebrow">04 // το μενού</span>
+            <h2 class="section-title" lang="en">Choose<br>your <span class="serif">player</span></h2>
           </div>
           <div>
-            <p>Collect them all. Κάθε κάρτα είναι ένα craving — πάτα <b>Customize &amp; Grab</b> για να το στήσεις όπως θες ή το <b>+</b> για να πάει κατευθείαν στην παραγγελία.</p>
+            <p>Πάτα <b>Προσαρμογή</b> για να στήσεις ό,τι διαλέξεις όπως το θες, ή το <b>+</b> για να μπει κατευθείαν στη λίστα σου.</p>
             <div class="catalog-meta">
-              <span class="pill" data-menu-count>37 collectibles</span>
-              <span class="pill">6 sections</span>
-              <span class="pill" style="background:var(--mustard)">★ Legendary = popular</span>
+              <span class="pill" data-menu-count>37 επιλογές</span>
+              <span class="pill">★ δημοφιλή</span>
             </div>
+          </div>
+        </div>
+
+        <!-- phone and order links for when the menu can't be shown (JavaScript off, or a file failed to load) -->
+        <div class="fallback" role="note">
+          <b>Το μενού δεν φόρτωσε</b>
+          <p>Κάλεσέ μας για παραγγελία ή δες το μενού μας στις πλατφόρμες.</p>
+          <div>
+            <a class="btn" href="tel:+302111104463">211 110 4463</a>
+            <a class="btn btn--ketchup" href="https://www.e-food.gr/delivery/peiraias/only-buns-8887178" target="_blank" rel="noopener">e-food</a>
+            <a class="btn btn--bun" href="https://wolt.com/el/grc/athens/restaurant/only-buns-nikaia-grc" target="_blank" rel="noopener">Wolt</a>
           </div>
         </div>
 
@@ -251,12 +278,17 @@
           <label class="search">
             <i data-lucide="search"></i>
             <span class="sr-only">Αναζήτηση στο μενού</span>
-            <input type="search" id="search" placeholder="Search the menu…" autocomplete="off" enterkeyhint="search">
+            <input type="search" id="search" placeholder="Ψάξε στο μενού…" autocomplete="off" enterkeyhint="search">
           </label>
         </div>
 
         <div class="grid" id="grid"></div>
         <p class="sr-only" id="gridStatus" aria-live="polite"></p>
+        <div class="catalog-notes">
+          <p data-price-note hidden></p>
+          <p><b>Αλλεργία ή δυσανεξία;</b> Ρώτησέ μας στο <a data-tel href="tel:+302111104463"><span data-cfg="phoneDisplay">211 110 4463</span></a> πριν παραγγείλεις.</p>
+          <p>Το αλκοόλ πωλείται μόνο σε άτομα 18 ετών και άνω.</p>
+        </div>
       </div>
     </section>
 
@@ -265,31 +297,31 @@
       <div class="engine-grid wrap">
         <div class="big-dial" aria-hidden="true"><svg id="bigDial" viewBox="0 0 400 400"></svg></div>
         <div>
-          <span class="eyebrow">Station 05 // build-your-own</span>
-          <h2 class="section-title">Build<br><span class="serif">station</span></h2>
+          <span class="eyebrow">05 // φτιάξε το δικό σου</span>
+          <h2 class="section-title" lang="en">Build<br><span class="serif">station</span></h2>
           <p class="lead">Ξεκίνα από το Memory Card και φτιάξε το δικό σου burger: πρωτεΐνη, τυριά, toppings και specials — ή βγάλε ό,τι δεν σου κάνει από οποιοδήποτε burger.</p>
           <div class="build-cards">
             <button type="button" class="build-card" data-needs="memory-card" data-customize="memory-card" style="--c:var(--bun)" data-cursor="BUILD">
               <span class="go"><i data-lucide="arrow-up-right"></i></span>
               <span data-art-of="memory-card"></span>
-              <span class="txt"><b>Memory Card</b><small>Protein · cheese · toppings · specials</small></span>
+              <span class="txt"><b>Memory Card</b><small>Πρωτεΐνη · τυριά · λαχανικά · specials</small></span>
             </button>
             <button type="button" class="build-card" data-needs="dr-neo" data-customize="dr-neo" style="--c:var(--ketchup)" data-cursor="POWER">
               <span class="go"><i data-lucide="arrow-up-right"></i></span>
               <span data-art-of="dr-neo"></span>
-              <span class="txt"><b>Power up Dr. Neo</b><small>Extra beef · bacon · cheddar</small></span>
+              <span class="txt"><b>Power up Dr. Neo</b><small>Extra μπιφτέκι · μπέικον · cheddar</small></span>
             </button>
             <button type="button" class="build-card" data-needs="crispy-crash" data-customize="crispy-crash" style="--c:var(--shake)" data-cursor="CRUNCH">
               <span class="go"><i data-lucide="arrow-up-right"></i></span>
               <span data-art-of="crispy-crash"></span>
-              <span class="txt"><b>Crispy Crash</b><small>Extra chicken · ρόκα · coleslaw</small></span>
+              <span class="txt"><b>Crispy Crash</b><small>Extra κοτόπουλο · ρόκα · coleslaw</small></span>
             </button>
           </div>
           <ol class="steps">
-            <li><b>1</b>Pick your player</li>
-            <li><b>2</b>Tune it</li>
-            <li><b>3</b><span data-order-how>Call or e-food</span></li>
-            <li><b>4</b>Game on</li>
+            <li><b>1</b>Διάλεξε</li>
+            <li><b>2</b>Στήσ' το όπως θες</li>
+            <li><b>3</b><span data-order-how>Κάλεσε ή άνοιξε e-food / Wolt</span></li>
+            <li><b>4</b>Καλή όρεξη</li>
           </ol>
         </div>
       </div>
@@ -298,8 +330,8 @@
     <!-- ============================ FIND US -->
     <section class="coords" id="find" data-scene="Find">
       <div class="wrap">
-        <span class="eyebrow" style="color:var(--mustard)">Section 06 // find us</span>
-        <h2 class="section-title">Find the<br><span class="serif">buns</span></h2>
+        <span class="eyebrow" style="color:var(--mustard)">06 // πού είμαστε</span>
+        <h2 class="section-title" lang="en">Find the<br><span class="serif">buns</span></h2>
 
         <div class="coords-grid">
           <div class="radar" role="img" aria-label="Σχηματικός χάρτης γύρω από το Only Buns">
@@ -312,12 +344,12 @@
 
           <div class="info-grid">
             <div class="hud hud--wide">
-              <h3><i data-lucide="map-pin"></i> Pickup spot</h3>
+              <h3><i data-lucide="map-pin"></i> Διεύθυνση</h3>
               <p><span data-cfg="address">Λεωφ. 28ης Οκτωβρίου 34</span><small data-cfg="area">Νίκαια</small></p>
-              <a class="btn btn--sm" data-maps target="_blank" rel="noopener" href="https://www.google.com/maps" data-cursor="MAP"><i data-lucide="navigation"></i> Open in Maps</a>
+              <a class="btn btn--sm" data-maps target="_blank" rel="noopener" href="https://www.google.com/maps" data-cursor="MAP"><i data-lucide="navigation"></i> Άνοιξε τον χάρτη</a>
             </div>
             <div class="hud">
-              <h3><i data-lucide="phone"></i> Hotline</h3>
+              <h3><i data-lucide="phone"></i> Τηλέφωνο</h3>
               <p><a data-tel data-cfg="phoneDisplay" href="tel:+302111104463">211 110 4463</a><small>Κάλεσε για παραγγελία</small></p>
             </div>
             <div class="hud">
@@ -325,8 +357,8 @@
               <p><a data-instagram href="https://www.instagram.com/onlybuns.burgers/" target="_blank" rel="noopener">@onlybuns.burgers</a><small>Νέα &amp; specials</small></p>
             </div>
             <div class="hud">
-              <h3><i data-lucide="clock"></i> Opening hours</h3>
-              <table class="hours" id="hours"><tbody></tbody></table>
+              <h3><i data-lucide="clock"></i> Ωράριο</h3>
+              <table class="hours" id="hours"><tbody><tr><td>Κάλεσέ μας για το σημερινό ωράριο.</td></tr></tbody></table>
               <p class="hours-note" id="hoursNote" hidden>Εορταστικό ωράριο. Πάρε τηλέφωνο πριν έρθεις.</p>
             </div>
             <div class="hud">
@@ -334,31 +366,35 @@
               <p>e-food &amp; Wolt<small>Έξοδα &amp; ελάχιστη παραγγελία θα τα δεις στην πλατφόρμα</small></p>
               <a class="efood-badge" data-efood href="https://www.e-food.gr/delivery/peiraias/only-buns-8887178" target="_blank" rel="noopener" style="margin-top:14px" data-cursor="ORDER">
                 <i><i data-lucide="shopping-bag"></i></i>
-                <span>Order on<b>e-food</b></span>
+                <span>Άνοιξε το<b>e-food</b></span>
               </a>
-              <a class="btn btn--sm" data-wolt href="https://wolt.com/" target="_blank" rel="noopener" style="margin-top:12px" data-cursor="ORDER"><i data-lucide="external-link"></i> Wolt</a>
+              <a class="btn btn--sm" data-wolt href="https://wolt.com/el/grc/athens/restaurant/only-buns-nikaia-grc" target="_blank" rel="noopener" style="margin-top:12px" data-cursor="ORDER"><i data-lucide="external-link"></i> Wolt</a>
             </div>
           </div>
         </div>
 
         <footer class="footer">
-          <div class="footer-marquee" aria-hidden="true">
+          <div class="footer-marquee" aria-hidden="true" lang="en">
             <div class="ticker-track" data-marquee style="--speed:30s"><span>Stay saucy <em>✦</em> Only Buns <em>✦</em></span></div>
           </div>
           <div class="footer-main">
             <div class="footer-logo" role="img" aria-label="Only Buns"><i></i><span>Only<br>Buns</span></div>
-            <p class="big">Stay hungry,<br><span class="serif">stay</span> saucy.</p>
-            <nav class="footer-links" aria-label="Footer">
-              <a href="#menu"><i data-lucide="utensils"></i> Menu</a>
-              <a href="#build"><i data-lucide="sliders-horizontal"></i> Build your own</a>
+            <p class="big" lang="en">Stay hungry,<br><span class="serif">stay</span> saucy.</p>
+            <nav class="footer-links" aria-label="Σύνδεσμοι">
+              <a href="#menu"><i data-lucide="utensils"></i> Μενού</a>
+              <a href="#build"><i data-lucide="sliders-horizontal"></i> Φτιάξε το δικό σου</a>
               <a data-tel href="tel:+302111104463"><i data-lucide="phone"></i> <span data-cfg="phoneDisplay">211 110 4463</span></a>
               <a data-instagram href="https://www.instagram.com/onlybuns.burgers/" target="_blank" rel="noopener"><i data-lucide="at-sign"></i> Instagram</a>
               <a data-efood href="https://www.e-food.gr/delivery/peiraias/only-buns-8887178" target="_blank" rel="noopener"><i data-lucide="shopping-bag"></i> e-food</a>
+              <a data-wolt href="https://wolt.com/el/grc/athens/restaurant/only-buns-nikaia-grc" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Wolt</a>
+              <a href="privacy.html"><i data-lucide="shield-check"></i> Απόρρητο</a>
             </nav>
           </div>
+          <!-- filled in from the admin panel (Κατάστημα → Στοιχεία επιχείρησης) -->
+          <div class="footer-legal" data-legal hidden><b>Στοιχεία επιχείρησης</b><p></p></div>
           <div class="footer-bottom">
             <span>© <span data-year>2026</span> Only Buns · <span data-cfg="address">Λεωφ. 28ης Οκτωβρίου 34</span>, <span data-cfg="area">Νίκαια</span></span>
-            <a href="#fire" class="to-top">Back to start <i data-lucide="arrow-up"></i></a>
+            <a href="#fire" class="to-top">Πίσω στην αρχή <i data-lucide="arrow-up"></i></a>
           </div>
         </footer>
       </div>
@@ -367,21 +403,21 @@
 
   <!-- ============================ MOBILE DOCK -->
   <nav class="dock" aria-label="Γρήγορη πλοήγηση">
-    <a href="#fire"><i data-lucide="house"></i>Home</a>
-    <a href="#menu"><i data-lucide="utensils"></i>Menu</a>
-    <button type="button" class="dock-main" data-open-cart aria-label="Παραγγελία">
+    <a href="#fire"><i data-lucide="house"></i>Αρχή</a>
+    <a href="#menu"><i data-lucide="utensils"></i>Μενού</a>
+    <button type="button" class="dock-main needs-js" data-open-cart data-cart-label="Λίστα">
       <span class="fab"><i data-lucide="shopping-bag"></i></span>
       <span class="dock-count" data-cart-count data-n="0">0</span>
-      Order
+      Λίστα
     </button>
-    <a href="#build"><i data-lucide="sliders-horizontal"></i>Build</a>
-    <a data-tel href="tel:+302111104463"><i data-lucide="phone"></i>Call</a>
+    <a href="#build"><i data-lucide="sliders-horizontal"></i>Φτιάξε</a>
+    <a data-tel href="tel:+302111104463"><i data-lucide="phone"></i>Κλήση</a>
   </nav>
 
   <!-- ============================ BUILD STATION MODAL -->
   <div class="overlay-root modal-root" id="engineModal" aria-hidden="true">
     <div class="backdrop" data-close></div>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" tabindex="-1">
+    <div class="modal" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="mTitle" tabindex="-1">
       <button type="button" class="btn-icon modal-close" data-close aria-label="Κλείσιμο"><i data-lucide="x"></i></button>
       <div class="modal-art">
         <div class="hudline"><span id="mNo">No. 001</span><span id="mCat"></span></div>
@@ -394,16 +430,17 @@
       </div>
       <div class="modal-controls">
         <div class="modal-head">
-          <div><span class="mono">Build station v2.0</span><span class="display">Build your order</span></div>
+          <div><span class="mono" lang="en">Build station v2.0</span><span class="display">Στήσ' το όπως θες</span></div>
         </div>
         <form class="modal-scroll" id="mForm" data-lenis-prevent novalidate></form>
+        <p class="sr-only" role="status" id="mStatus"></p>
         <div class="modal-foot">
           <div class="stepper" role="group" aria-label="Ποσότητα">
             <button type="button" id="mMinus" aria-label="Λιγότερα"><i data-lucide="minus"></i></button>
-            <output id="mQty" aria-live="polite">1</output>
+            <output id="mQty" aria-live="off">1</output>
             <button type="button" id="mPlus" aria-label="Περισσότερα"><i data-lucide="plus"></i></button>
           </div>
-          <button type="button" class="btn btn--ketchup btn--lg" id="mAdd" data-cursor="GRAB"><i data-lucide="flame"></i> <span id="mAddLabel">Add to order</span> · <b id="mTotal">0,00€</b></button>
+          <button type="button" class="btn btn--ketchup btn--lg" id="mAdd" data-cursor="GRAB"><i data-lucide="flame"></i> <span id="mAddLabel">Προσθήκη</span> · <b id="mTotal">0,00€</b></button>
         </div>
       </div>
     </div>
@@ -412,31 +449,32 @@
   <!-- ============================ ORDER DRAWER -->
   <div class="overlay-root drawer-root" id="cartDrawer" aria-hidden="true">
     <div class="backdrop" data-close></div>
-    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" tabindex="-1">
+    <div class="drawer" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="dTitle" tabindex="-1">
       <div class="drawer-head">
-        <h2 id="dTitle">Your tray <span class="cart-count" data-cart-count>0</span></h2>
-        <button type="button" class="btn-icon" data-close aria-label="Κλείσιμο παραγγελίας"><i data-lucide="x"></i></button>
+        <h2 id="dTitle">Η λίστα σου <span class="cart-count" data-cart-count>0</span></h2>
+        <button type="button" class="btn-icon" data-close aria-label="Κλείσιμο λίστας"><i data-lucide="x"></i></button>
       </div>
       <div class="drawer-steps" aria-hidden="true">
-        <span data-step="cart">01 · Tray</span>
-        <span data-step="details">02 · Address</span>
-        <span data-step="done">03 · Send!</span>
+        <span data-step="cart">01 · Λίστα</span>
+        <span data-step="details">02 · Στοιχεία</span>
+        <span data-step="done">03 · Αποστολή</span>
       </div>
+      <p class="sr-only" role="status" id="dStatus"></p>
       <div class="drawer-body" id="dBody" data-lenis-prevent></div>
       <div class="drawer-foot" id="dFoot"></div>
-    </aside>
+    </div>
   </div>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <!-- ============================ SCRIPTS -->
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script src="assets/js/menu-data.js?v=4"></script>
-  <script src="assets/js/products.js?v=4"></script>
-  <script src="assets/js/art.js?v=4"></script>
-  <script src="assets/js/app.js?v=4"></script>
+  <script defer src="assets/vendor/icons.js?v=5"></script>
+  <script defer src="assets/vendor/gsap.min.js?v=5"></script>
+  <script defer src="assets/vendor/ScrollTrigger.min.js?v=5"></script>
+  <script defer src="assets/vendor/lenis.min.js?v=5"></script>
+  <script defer src="assets/js/menu-data.js?v=5"></script>
+  <script defer src="assets/js/products.js?v=5"></script>
+  <script defer src="assets/js/art.js?v=5"></script>
+  <script defer src="assets/js/app.js?v=5"></script>
 </body>
 </html>

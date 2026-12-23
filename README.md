@@ -1,51 +1,69 @@
 # Only Buns
 
-Website for **Only Buns**, a smashed-burger shop at Λεωφ. 28ης Οκτωβρίου 34, Νίκαια (211 110 4463). It's a sister build of the *Kids from the block* site, using the same engine with a neon-diner / 90s-arcade theme.
+Website of **Only Buns**, a smashed-burger shop at Λεωφ. 28ης Οκτωβρίου 34, Νίκαια (211 110 4463): https://ioannisbekas.github.io/patty-gang/
 
-It's a static single page with no build step. Plain HTML/CSS/JS, plus GSAP, Lenis and Lucide from CDNs.
+A static site with no build step and no server: plain HTML, CSS and JavaScript. Every file it needs, fonts and libraries included, is in this repository, so opening the page contacts nobody but the host.
 
-## Features
-- Hero with rising embers, a neon burger sign with chasing bulbs, a spinning rating badge and tickers
-- A scroll-driven "Anatomy of a boss" scene where the Dr. Neo Beef Burger comes apart into nine labelled layers
-- A filterable, searchable menu of 37 cards: burgers, starters, salads, dips, soft drinks and beers
-- Build station modal with paid extras, "hold it" removals, notes and a live price
-- An order tray with delivery / take-away. Without a WhatsApp number, take-away orders go by phone and delivery goes through e-food; with one, the order is sent as a WhatsApp message in Greek
-- A map card, opening hours with a live open/closed status, Instagram, e-food and Wolt links
-- Mobile bottom dock, reduced-motion support, and optional sound
+## What is where
+| Path | What it holds |
+| --- | --- |
+| `index.html` | The page and its texts |
+| `privacy.html`, `404.html` | Privacy notice, page-not-found |
+| `assets/js/products.js` | Products, paid extras, opening hours, business details. **Edited from the admin panel** |
+| `assets/js/menu-data.js` | Phone, address, rating, delivery terms, links, categories, allergen names. Edited by hand |
+| `assets/js/app.js` | Menu, product options, order list, hours, animation |
+| `assets/js/art.js` | Draws the product illustrations |
+| `assets/vendor/` | GSAP 3.12.5, ScrollTrigger, Lenis 1.1.13, and the Lucide 0.468.0 icons in use |
+| `admin/` | Admin panel, and `guide.html`, a one-page guide in Greek for the shop |
+
+## How ordering works
+The site takes no orders and no payments. It keeps a list on the visitor's device; pickup orders are phoned in and delivery goes through e-food or Wolt. Setting `whatsapp` in `menu-data.js` adds sending the list as a WhatsApp message; update `privacy.html` first, because that form asks for a name, phone and address.
 
 ## Admin panel
-`/admin/` adds, edits, hides, reorders and removes products, and edits the paid extras. It has no server: it reads and writes `assets/js/products.js` through the GitHub API, as one commit to `main` per publish, and GitHub Pages then updates the site.
+`/admin/` reads and writes `assets/js/products.js` through the GitHub API, as one commit to `main` per publish. GitHub Pages then updates the site.
 
-- **Signing in** needs a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) limited to this repository, with *Contents: Read and write*. The page links to a pre-filled form.
-- **The token never goes in the repository.** It stays in memory, or encrypted in the browser with a password the person picks. Anyone can open `/admin/`, but without a token it can't change anything.
-- **Undoing a publish**: revert its commit on GitHub.
-- The page must not load third-party scripts, because it handles the token. A Content-Security-Policy enforces this.
-- The repository, branch and file are set in `REPO` at the top of `admin/admin.js`. Change them there if the repository is renamed.
+- **Signing in** needs a fine-grained GitHub token limited to this repository, with *Contents: Read and write*. The page links to a pre-filled form that asks for 90 days.
+- **The token never goes in the repository.** It stays in memory, or encrypted in the browser with a password of 12 or more characters. Anyone can open `/admin/`, but it changes nothing without a token.
+- **Undoing a publish:** Κατάστημα → «Δες τις εκδόσεις» loads an earlier version, shows what would change and publishes it as a new commit.
+- **If `products.js` gets damaged**, signing in loads the last version that can be read, and publishing repairs it.
+- The panel loads no third-party scripts, because it handles the token. A Content-Security-Policy enforces this.
+- A branch rule on `main` may block force pushes and deletion, but must not require pull requests, or the panel cannot publish.
+- The repository, branch and file are set in `REPO` at the top of `admin/admin.js`.
 
-## Editing the shop details
-These live in **`assets/js/menu-data.js`**:
-- `SHOP_CONFIG`: name, phone, WhatsApp number, address, rating, delivery terms, weekly hours, special dates (holidays), Instagram, e-food and Wolt links
-- `SHOP_CATEGORIES`: menu sections (a new one also needs card colours in `CARD_BG`, in `app.js`)
+## `products.js`
+The part between `/*DATA*/` and `/*END*/` must be valid JSON.
 
-Products live in **`assets/js/products.js`**, normally edited from the admin panel:
+- `shop`: `legalName`, `vat`, `gemi`, `email`, `priceNote`. Empty values are not shown
+- `hours.week`: `"0"` (Sunday) to `"6"`, each a list of `["open", "close"]`. An empty list means closed. A closing time earlier than the opening time runs past midnight
+- `hours.special`: the same by date (`"2026-12-25": []`), replacing the weekly hours. `null` means not known yet, and the site asks people to call
 - `options`: groups of paid extras
-- `menu`: products. `price` is in €, `opts` lists the extra groups, `remove` the ingredients a guest can drop, `rarity: "legendary"` marks popular items, `hidden: true` keeps a product off the site, and `art` is the illustration recipe (see `art.js`)
+- `menu`: the products, in the order shown
+  - `price` in €, `opts` the extra groups, `remove` the ingredients a guest can leave out
+  - `rarity`: `legendary` (Δημοφιλές), `rare` (Signature) or `common` (Classic); `badge` is a short label
+  - `hidden: true` keeps a product off the site, `soldOut: true` shows it as sold out
+  - `allergens`: ids from `SHOP_ALLERGENS`. **Leave it out while unknown**; an empty list tells guests that none of the 14 are present
+  - `art`: the illustration recipe
 
-Dr. Neo, Memory Card and Crispy Crash also appear on the homepage. Those parts (`data-needs` in `index.html`) disappear if the product is removed or hidden, but their texts are written in `index.html`.
+Dr. Neo, Memory Card and Crispy Crash also appear on the homepage. Those parts (`data-needs` in `index.html`) leave with the product, but their texts are written in `index.html`.
 
-The brand name, address and phone also appear in `index.html` (title, meta tags, JSON-LD, hero, footer), and the name is in `assets/img/og.jpg`.
+## Before changing the code
+- **After changing a CSS or JS file**, raise its `?v=` number wherever it is linked, or returning visitors may keep the old one for a while.
+- **After changing the inline script in `index.html`**, update the `sha256-…` value in the policy at the top, or the browser refuses to run it:
+  ```bash
+  python3 -c "import re,hashlib,base64;s=re.search(r'<script>(.*?)</script>',open('index.html',encoding='utf8').read(),re.S)[1];print('sha256-'+base64.b64encode(hashlib.sha256(s.encode()).digest()).decode())"
+  ```
+- **Keep `defer` on the script tags.** The policy at the top of the page makes browsers fetch plain scripts one after the other, which adds over a second on phones.
+- **New icons** must be added to `assets/vendor/icons.js`.
+- **Moving to another address:** change the full URLs in `index.html` (canonical, `og:`, JSON-LD), `privacy.html`, `robots.txt` and `sitemap.xml`, and the link in `404.html`.
 
 ## Where the data comes from
-Menu, prices, extras, opening hours and rating come from the shop's public Wolt listing (December 2026), so they can differ from e-food or in-store prices. Lines marked `// VERIFY` still need the shop's confirmation: opening hours, WhatsApp number, and own-delivery minimum and fees. Wolt's six combo deals are left out because their listed prices don't show the advertised discount: the one-burger combo costs 1,00€ more than its parts.
-
-## Assets
-- `assets/img/logo-mark.svg`: line-art burger mascot, used as a CSS mask (preloader, nav, sign, footer)
-- `assets/img/favicon.svg` / `favicon.png` / `apple-touch-icon.png`: app icons
-- `assets/img/og.jpg`: 1200×630 social share image
+Menu, prices, extras, hours and rating come from the shop's public Wolt listing (December 2026) and can differ from in-store or e-food prices. Values marked `// VERIFY` in `menu-data.js` wait for the shop's confirmation. Wolt's combo deals are left out, because the listing does not show their discounted price.
 
 ## Run locally
-The logo is applied as a CSS mask, so open the site through a local server (not `file://`):
 ```bash
-python -m http.server 5392
+python3 -m http.server 5392
 ```
-Then open http://localhost:5392.
+Then open http://localhost:5392. Opening `index.html` directly from disk does not work.
+
+## Licences
+Fonts: SIL Open Font License 1.1. GSAP: GreenSock standard licence. Lenis: MIT. Lucide: ISC.

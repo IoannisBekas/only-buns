@@ -1,15 +1,23 @@
 /* ==========================================================================
    Only Buns — app
-   Cart state, build station, checkout (WhatsApp, or phone + e-food when no number is set), scroll scenes, cursor, audio.
+   Cart state, build station, checkout (WhatsApp, or phone + e-food / Wolt when no number is set), scroll scenes, cursor, audio.
    ========================================================================== */
 (() => {
   'use strict';
 
   const CFG = window.SHOP_CONFIG;
   const CATS = window.SHOP_CATEGORIES;
-  const OPTS = window.SHOP_OPTIONS;
-  const MENU = window.SHOP_MENU.filter((m) => !m.hidden);
-  const hasWA = !!CFG.whatsapp;            // no number → pickup by phone, delivery through e-food
+  const DATA = window.SHOP_DATA;
+  // stopping here leaves the phone and order links on screen (see .boot-failed in style.css)
+  if (!CFG || !CATS || !DATA || !Array.isArray(DATA.menu) || !window.Art) throw new Error('Only Buns: menu data missing');
+  // products.js is written by a tool: leave out anything whose id or price would break the page
+  const okId = (s) => typeof s === 'string' && /^[\w-]{1,60}$/.test(s);
+  const OPTS = Object.fromEntries(Object.entries(DATA.options || {}).filter(([k, g]) => okId(k) && k !== 'remove' && g && Array.isArray(g.choices)));
+  const MENU = DATA.menu.filter((m) => m && !m.hidden && okId(m.id) && m.name && Number.isFinite(m.price) && m.price >= 0);
+  const SHOP = DATA.shop || {};
+  const HOURS = { week: {}, special: {}, ...(DATA.hours || {}) };
+  const ALLERGENS = window.SHOP_ALLERGENS || {};
+  const hasWA = !!CFG.whatsapp;            // no number → pickup by phone, delivery through e-food / Wolt
   const known = (v) => v !== null && v !== undefined && v !== '';
   const Art = window.Art;
 
@@ -29,10 +37,10 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const stripEmoji = (s) => s.replace(/\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]️?/gu, '').trim();
-  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const upper = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
   const initials = CFG.name.split(/\s+/).map((w) => w[0]).join('').toUpperCase();
-  const icons = () => { if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons, attrs: { 'stroke-width': 2.4 } }); };
+  const icons = () => { if (window.drawIcons) window.drawIcons(); };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -49,21 +57,21 @@
     drinks: ['#FFC526', '#45D0C0', '#FF9EC4', '#6CCB4E'],
     beers: ['#45D0C0', '#FF9EC4', '#6CCB4E', '#FF8A1F'],
   };
+  const RARITY = { legendary: '★ Δημοφιλές', rare: '◆ Signature', common: '● Classic' };
   const catIndex = {};
   const byId = {};
   MENU.forEach((m, i) => {
     const ci = (catIndex[m.cat] = (catIndex[m.cat] ?? -1) + 1);
     const pal = CARD_BG[m.cat] || ['#FFC526'];
     // skip option groups that were deleted or emptied in the admin panel
-    const opts = (m.opts || []).filter((gid) => (gid === 'remove' ? m.remove || [] : OPTS[gid]?.choices || []).length);
-    byId[m.id] = { ...m, opts, no: i + 1, bg: m.bg || pal[ci % pal.length] };
+    const opts = (m.opts || []).filter((gid) => (gid === 'remove' ? m.remove || [] : Object.hasOwn(OPTS, gid) ? OPTS[gid].choices : []).length);
+    byId[m.id] = { ...m, desc: m.desc || '', opts, no: i + 1, rarity: RARITY[m.rarity] ? m.rarity : 'common', bg: /^#[0-9a-f]{6}$/i.test(m.bg) ? m.bg : pal[ci % pal.length] };
   });
   const products = MENU.map((m) => byId[m.id]);
   const catOf = (id) => CATS.find((c) => c.id === id) || CATS[0];
-  const RARITY = { legendary: '★ Legendary', rare: '◆ Rare', common: '● Common' };
 
   const groupOf = (p, gid) => gid === 'remove'
-    ? { type: 'remove', title: 'Hold it', label: 'Χωρίς', choices: (p.remove || []).map((r) => ({ id: r, label: r })) }
+    ? { type: 'remove', title: 'Χωρίς', label: 'Τι να μη βάλουμε', choices: (p.remove || []).map((r) => ({ id: r, label: r })) }
     : OPTS[gid];
   const isVisible = (g, sel) => !g.showIf || g.showIf(sel);
 
@@ -123,23 +131,32 @@
     return out;
   }
   const lineKey = (id, sel, notes) => `${id}|${JSON.stringify(sel)}|${notes || ''}`;
-  // A saved tray may hold products or extras that have since left the menu.
-  function restoreLines(saved) {
-    const lines = [];
-    (Array.isArray(saved) ? saved : []).forEach((l) => {
-      const p = l && byId[l.id];
-      if (!p || !(l.qty > 0)) return;
+  // A saved tray may hold products, extras or prices that have since changed: keep what still exists and say what didn't survive.
+  const TRAY_DAYS = 7;
+  function loadTray() {
+    const saved = store.get('ob-cart', []);
+    const old = Array.isArray(saved) ? saved : Date.now() - saved?.t < TRAY_DAYS * 864e5 ? saved.lines : [];
+    const lines = [], news = [];
+    (Array.isArray(old) ? old : []).forEach((l) => {
+      if (!l || !(l.qty > 0)) return;
+      const p = byId[l.id];
+      if (!p || p.soldOut) { news.push(`${l.name || p?.name || 'Ένα προϊόν'}: ${p ? 'εξαντλήθηκε' : 'δεν υπάρχει πια στο μενού'}, οπότε βγήκε από τη λίστα.`); return; }
       const sel = defaults(p);
+      let lost = false;
       p.opts.forEach((gid) => {
         const ids = groupOf(p, gid).choices.map((c) => c.id), v = l.sel?.[gid];
-        if (Array.isArray(sel[gid])) sel[gid] = Array.isArray(v) ? v.filter((x) => ids.includes(x)) : [];
+        if (Array.isArray(sel[gid])) { sel[gid] = Array.isArray(v) ? v.filter((x) => ids.includes(x)) : []; lost = lost || (Array.isArray(v) && v.length > sel[gid].length); }
         else if (ids.includes(v)) sel[gid] = v;
       });
-      const clean = cleanSel(p, sel), key = lineKey(l.id, clean, l.notes), twin = lines.find((x) => x.key === key);
-      if (twin) twin.qty = Math.min(99, twin.qty + l.qty);
-      else lines.push({ key, id: l.id, sel: clean, notes: l.notes, qty: l.qty });
+      Object.keys(l.sel || {}).forEach((gid) => { if (!p.opts.includes(gid) && l.sel[gid]?.length) lost = true; });
+      const clean = cleanSel(p, sel), notes = typeof l.notes === 'string' ? l.notes.slice(0, 200) : '';
+      const key = lineKey(l.id, clean, notes), twin = lines.find((x) => x.key === key), qty = Math.min(99, Math.floor(l.qty) || 1);
+      if (lost) news.push(`${p.name}: κάποια από τις επιλογές σου δεν υπάρχει πια. Έλεγξέ το.`);
+      else if (Number.isFinite(l.unit) && l.unit !== unitPrice(l.id, clean)) news.push(`${p.name}: η τιμή άλλαξε από ${eur(l.unit)} σε ${eur(unitPrice(l.id, clean))}.`);
+      if (twin) twin.qty = Math.min(99, twin.qty + qty);
+      else lines.push({ key, id: l.id, sel: clean, notes, qty });
     });
-    return lines;
+    return { lines, news };
   }
 
   /* ------------------------------------------------------------------ sound */
@@ -253,11 +270,18 @@
 
   /* ------------------------------------------------------------------ cart */
   const Cart = {
-    lines: restoreLines(store.get('ob-cart', [])),
+    ...loadTray(),
     mode: store.get('ob-mode', 'delivery') === 'takeaway' ? 'takeaway' : 'delivery',
     save() {
-      store.set('ob-cart', this.lines);
+      store.set('ob-cart', { t: Date.now(), lines: this.lines.map((l) => ({ ...l, name: byId[l.id].name, unit: unitPrice(l.id, l.sel) })) });
       store.set('ob-mode', this.mode);
+      renderBadges();
+      if (Drawer.isOpen()) Drawer.render();
+    },
+    // another tab of the site changed the tray
+    reload() {
+      Object.assign(this, loadTray());
+      this.mode = store.get('ob-mode', 'delivery') === 'takeaway' ? 'takeaway' : 'delivery';
       renderBadges();
       if (Drawer.isOpen()) Drawer.render();
     },
@@ -292,8 +316,9 @@
       if (!l.qty) this.lines = this.lines.filter((x) => x !== l);
       this.save();
     },
-    clear() { this.lines = []; this.save(); },
+    clear() { this.lines = []; this.news = []; this.save(); },
   };
+  window.addEventListener('storage', (e) => { if (e.key === 'ob-cart' || e.key === 'ob-mode' || e.key === null) Cart.reload(); });
 
   function renderBadges(bump = false) {
     const n = Cart.count();
@@ -303,6 +328,7 @@
       if (bump) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
     });
     $$('[data-cart-total]').forEach((el) => { el.textContent = eur(Cart.subtotal()); });
+    $$('[data-cart-label]').forEach((el) => { el.setAttribute('aria-label', `${el.dataset.cartLabel}: ${n ? `${plural(n, 'προϊόν', 'προϊόντα')}, ${eur(Cart.subtotal())}` : `άδεια, ${eur(0)}`}`); });
   }
 
   /* ------------------------------------------------------------------ overlays */
@@ -322,12 +348,34 @@
       lenis && lenis.start();
     }
   }
+  // While something is open there is one extra history entry, so the phone's Back button closes it instead of leaving the site.
+  let guard = false, skipPop = false;
+  function syncHistory() {
+    try {
+      if (overlayStack.length && !guard) {
+        history.scrollRestoration = 'manual';
+        history.pushState({ ob: 1 }, '');
+        guard = true;
+      } else if (!overlayStack.length && guard) {
+        guard = false; skipPop = true;
+        history.back();
+      }
+    } catch { /* history unavailable */ }
+  }
+  window.addEventListener('popstate', () => {
+    if (skipPop) skipPop = false;
+    else if (guard) { guard = false; closeOverlay(overlayStack[overlayStack.length - 1].el); }
+    if (overlayStack.length) syncHistory();
+    else history.scrollRestoration = 'auto';
+  });
+
   function openOverlay(el) {
     if (overlayStack.some((o) => o.el === el)) return;
     overlayStack.push({ el, back: document.activeElement });
     el.classList.add('is-open');
     el.setAttribute('aria-hidden', 'false');
     if (overlayStack.length === 1) lockScroll(true);
+    syncHistory();
     $('#nav').classList.remove('is-hidden');
     Sound.play('open');
     const dlg = el.querySelector('[role="dialog"]');
@@ -339,7 +387,7 @@
     const [{ back }] = overlayStack.splice(i, 1);
     el.classList.remove('is-open');
     el.setAttribute('aria-hidden', 'true');
-    if (!overlayStack.length) lockScroll(false);
+    if (!overlayStack.length) { lockScroll(false); syncHistory(); }
     Sound.play('close');
     if (back && document.contains(back)) back.focus({ preventScroll: true });
     else if (overlayStack.length) { const d = overlayStack[overlayStack.length - 1].el.querySelector('[role="dialog"]'); if (d) d.focus({ preventScroll: true }); }
@@ -399,26 +447,25 @@
 
   function cardHTML(p) {
     const cat = catOf(p.cat);
-    const rarity = p.rarity || 'common';
-    const lvl = clamp(p.intensity || 3, 1, 5);
-    const meter = p.meter || cat.meter;
-    const hasOpts = (p.opts || []).length > 0;
-    return `<article class="card card--${rarity}" data-id="${p.id}" data-cat="${p.cat}" style="--c:${p.bg};--bd:-${(p.no * 1.37) % 5}s">
+    const rarity = p.rarity;
+    const hasOpts = p.opts.length > 0;
+    const say = `${esc(p.name)}, ${eur(p.price)}`, note = p.soldOut ? 'Εξαντλήθηκε' : p.badge;
+    return `<article class="card card--${rarity} ${p.soldOut ? 'is-soldout' : ''}" data-id="${p.id}" data-cat="${esc(p.cat)}" style="--c:${p.bg};--bd:-${(p.no * 1.37) % 5}s">
       <div class="card-top"><span>No.${pad(p.no)}</span><span class="cat">${cat.emoji} ${esc(cat.label)}</span><span class="rarity rarity--${rarity}">${RARITY[rarity]}</span></div>
-      <button class="card-art" type="button" data-customize="${p.id}" aria-label="Customize ${esc(p.name)}" data-cursor="TUNE">
+      <button class="card-art" type="button" data-customize="${p.id}" aria-label="${hasOpts && !p.soldOut ? 'Προσαρμογή' : 'Λεπτομέρειες'}: ${esc(p.name)}, ${note ? `${esc(note)}, ` : ''}${eur(p.price)}" data-cursor="TUNE">
         ${Art.render(p.art)}
-        ${p.badge ? `<span class="card-badge">${esc(p.badge)}</span>` : ''}
-        <span class="price-tag"><span>${eur(p.price)}</span></span>
+        ${p.soldOut ? '<span class="card-badge card-badge--out">Εξαντλήθηκε</span>' : p.badge ? `<span class="card-badge">${esc(p.badge)}</span>` : ''}
+        <span class="price-tag ${p.price >= 100 ? 'is-long' : ''}"><span>${eur(p.price)}</span></span>
       </button>
       <div class="card-body">
         <h3 class="card-name">${esc(p.name)}</h3>
         <p class="card-desc">${esc(p.desc)}</p>
         <ul class="tags">${(p.tags || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        ${p.intensity && meter ? `<div class="meter"><span>${meter}</span><span class="meter-bar" role="img" aria-label="${meter} ${lvl}/5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</span><b>${lvl}/5</b></div>` : ''}
         <div class="card-actions">
-          ${hasOpts ? `<button class="btn btn--ketchup" type="button" data-customize="${p.id}" data-cursor="TUNE"><i data-lucide="sliders-horizontal"></i><span>Customize<span class="long"> &amp; Grab</span></span></button>
-          <button class="btn-icon" type="button" data-quick="${p.id}" aria-label="Προσθήκη ${esc(p.name)} στην παραγγελία" data-cursor="+1"><i data-lucide="plus"></i></button>`
-          : `<button class="btn btn--ketchup" type="button" data-quick="${p.id}" aria-label="Προσθήκη ${esc(p.name)} στην παραγγελία" data-cursor="+1"><i data-lucide="plus"></i><span>Grab it</span></button>`}
+          ${p.soldOut ? '<p class="soldout-note">Προσωρινά δεν υπάρχει</p>'
+          : hasOpts ? `<button class="btn btn--ketchup" type="button" data-customize="${p.id}" aria-label="Προσαρμογή: ${say}" data-cursor="TUNE"><i data-lucide="sliders-horizontal"></i><span>Προσαρμογή</span></button>
+          <button class="btn-icon" type="button" data-quick="${p.id}" aria-label="Προσθήκη στη λίστα: ${say}" title="Προσθήκη στη λίστα" data-cursor="+1"><i data-lucide="plus"></i></button>`
+          : `<button class="btn btn--ketchup" type="button" data-quick="${p.id}" aria-label="Προσθήκη στη λίστα: ${say}" data-cursor="+1"><i data-lucide="plus"></i><span>Προσθήκη</span></button>`}
         </div>
       </div>
       <span class="card-glare" aria-hidden="true"></span>
@@ -427,33 +474,61 @@
 
   function renderFilters() {
     const counts = products.reduce((m, p) => ((m[p.cat] = (m[p.cat] || 0) + 1), m), {});
-    const pills = [{ id: 'all', emoji: '✦', label: 'All', color: '#FFC526', n: products.length }]
+    const pills = [{ id: 'all', emoji: '✦', label: 'Όλα', color: '#FFC526', n: products.length }]
+      .concat([{ id: 'legendary', emoji: '★', label: 'Δημοφιλή', color: '#FF9EC4', n: products.filter((p) => p.rarity === 'legendary').length }])
       .concat(CATS.map((c) => ({ ...c, n: counts[c.id] || 0 })))
-      .concat([{ id: 'legendary', emoji: '★', label: 'Legendary', color: '#FF9EC4', n: products.filter((p) => p.rarity === 'legendary').length }]);
+      .filter((c) => c.n);
     $('#filters').innerHTML = pills.map((c) =>
       `<button type="button" class="filter" style="--c:${c.color}" data-filter="${c.id}" aria-pressed="${c.id === Catalog.cat}"><span class="emoji" aria-hidden="true">${c.emoji}</span>${esc(c.label)}<span class="count">${c.n}</span></button>`
     ).join('');
   }
 
   function renderGrid() {
-    $('#grid').innerHTML = products.map(cardHTML).join('') + `<div class="empty-state" hidden><b>Nothing on the grill</b><p>Τίποτα δεν ταιριάζει στην αναζήτηση. Δοκίμασε «μπέικον», «fries» ή «κοτόπουλο».</p></div>`;
-    $$('[data-menu-count]').forEach((el) => { el.textContent = `${products.length} collectibles`; });
+    $('#grid').innerHTML = products.map(cardHTML).join('') + `<div class="empty-state" hidden><b>Δεν βρέθηκε τίποτα</b><p>Δοκίμασε «μπέικον», «πατάτες» ή «κοτόπουλο».</p><button type="button" class="btn btn--sm" data-reset-search>Δείξε όλο το μενού</button></div>`;
+    $$('[data-menu-count]').forEach((el) => { el.textContent = plural(products.length, 'επιλογή', 'επιλογές'); });
     icons();
   }
 
+  // Search key: Greek, English and Greeklish spellings of a word come out the same ("πατάτες" = "patates", "κόλα" = "cola").
+  const LATIN = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'ks', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'i', φ: 'f', χ: 'h', ψ: 'ps', ω: 'o' };
+  const searchKey = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/ου/g, 'u').replace(/αι/g, 'e').replace(/[εο]ι/g, 'i').replace(/μπ/g, 'b').replace(/ντ/g, 'd').replace(/γ[κγ]/g, 'g')
+    .replace(/[α-ως]/g, (c) => LATIN[c] || c)
+    .replace(/ou/g, 'u').replace(/ei/g, 'i').replace(/mp/g, 'b').replace(/nt/g, 'd').replace(/ch/g, 'h').replace(/ph/g, 'f').replace(/x/g, 'ks').replace(/y/g, 'i').replace(/w/g, 'o').replace(/c/g, 'k')
+    .replace(/[^a-z0-9]+/g, ' ').replace(/([b-df-hj-np-tv-z])\1+/g, '$1').trim();
+  // words people type → words our menu uses
+  const SYNONYMS = [
+    ['μπέικον bacon', 'μπέικον bacon'], ['κοτόπουλο chicken kotopoulo', 'κοτόπουλο chicken'], ['μοσχάρι μοσχαρίσιο beef βοδινό mosxari', 'μοσχάρι beef μπιφτέκι'],
+    ['πατάτες fries τηγανητές chips', 'πατάτες fries'], ['γλυκοπατάτα sweet', 'γλυκοπατάτα'], ['σάλτσα σάλτσες sauce σως σος dip ντιπ', 'σάλτσες sauce'],
+    ['cheddar τσένταρ', 'cheddar'], ['τυρί cheese', 'τυρί cheddar παρμεζάνα μοτσαρέλα κατσικίσιο'], ['μοτσαρέλα mozzarella', 'μοτσαρέλα'],
+    ['καυτερό πικάντικο spicy hot τσίλι chili', 'spicy τσίλι jalapeno'], ['παιδικό παιδί kids παιδιά', 'παιδικό'], ['burger μπέργκερ χάμπουργκερ hamburger', 'μπέργκερ burger'], ['μπιφτέκι patty', 'μπιφτέκι'],
+    ['αναψυκτικό σόδα soda soft drink', 'αναψυκτικά'], ['μπύρα μπίρα beer', 'beer μπύρα'], ['κρεμμύδι onion', 'κρεμμύδι onion'], ['μανιτάρι mushroom', 'μανιτάρια'],
+    ['τρούφα truffle', 'τρούφα'], ['ντομάτα tomato tomata', 'ντομάτα'], ['μουστάρδα mustard', 'μουστάρδα mustard'], ['κέτσαπ ketchup', 'κέτσαπ ketchup'], ['μαγιονέζα mayo', 'μαγιονέζα mayo'],
+    ['σαλάτα salad', 'σαλάτες'], ['νερό water', 'νερό'], ['χυμός juice', 'χυμό'], ['πορτοκάλι orange', 'πορτοκάλι orange'], ['λεμόνι lemon', 'λεμόνι lemon'],
+  ].map(([from, to]) => [searchKey(from).split(' '), searchKey(to).split(' ')]);
+  products.forEach((p) => { p.hay = ' ' + searchKey([p.name, p.desc, ...(p.tags || []), catOf(p.cat).label, catOf(p.cat).id, catOf(p.cat).gr].join(' ')) + ' '; });
+  // every typed word has to be in the product, as typed, as a synonym, or (loose) without its ending
+  function matcher(q, loose) {
+    const words = searchKey(q).split(' ').filter(Boolean).map((w) => {
+      const also = w.length < 3 ? [] : SYNONYMS.filter(([from]) => from.some((f) => f.startsWith(w) || (f.length > 3 && w.startsWith(f)))).flatMap(([, to]) => to);
+      return [w, ...also.map((a) => ' ' + a + (a.length < 4 ? ' ' : '')), ...(loose && w.length > 4 ? [' ' + w.slice(0, w.length > 6 ? -2 : -1)] : [])];
+    });
+    return (p) => words.every((alts) => alts.some((a) => p.hay.includes(a)));
+  }
+
   function applyFilter(animate = true) {
-    const q = norm(Catalog.q.trim());
-    let shown = [];
+    const inCat = products.filter((p) => Catalog.cat === 'all' || (Catalog.cat === 'legendary' ? p.rarity === 'legendary' : p.cat === Catalog.cat));
+    let found = inCat.filter(matcher(Catalog.q, false));
+    if (!found.length) found = inCat.filter(matcher(Catalog.q, true));
+    const ids = new Set(found.map((p) => p.id));
+    const shown = [];
     $$('#grid .card').forEach((card) => {
-      const p = byId[card.dataset.id];
-      const okCat = Catalog.cat === 'all' || (Catalog.cat === 'legendary' ? p.rarity === 'legendary' : p.cat === Catalog.cat);
-      const hay = norm([p.name, p.desc, ...(p.tags || []), catOf(p.cat).label, catOf(p.cat).gr].join(' '));
-      const ok = okCat && (!q || hay.includes(q));
+      const ok = ids.has(card.dataset.id);
       card.classList.toggle('is-hidden', !ok);
       if (ok) shown.push(card);
     });
     $('#grid .empty-state').hidden = shown.length > 0;
-    $('#gridStatus').textContent = `${shown.length} προϊόντα`;
+    $('#gridStatus').textContent = plural(shown.length, 'προϊόν', 'προϊόντα');
     $$('#filters .filter').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === Catalog.cat)));
     if (animate && hasGSAP && !reduced) {
       gsap.fromTo(shown.slice(0, 12), { y: 30, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, stagger: 0.04, ease: 'back.out(1.6)', clearProps: 'transform,opacity' });
@@ -476,6 +551,14 @@
   $('#search').addEventListener('input', (e) => {
     clearTimeout(searchT);
     searchT = setTimeout(() => { Catalog.q = e.target.value; applyFilter(false); }, 120);
+  });
+
+  $('#grid').addEventListener('click', (e) => {
+    if (!e.target.closest('[data-reset-search]')) return;
+    Catalog.q = $('#search').value = '';
+    Catalog.cat = 'all';
+    applyFilter(false);
+    $('#search').focus();
   });
 
   /* card tilt + glare */
@@ -552,19 +635,19 @@
         <div class="orbit" data-orbit="${gid}" style="--sel:${idx * step}deg">
           <div class="orbit-ring"></div>
           <div class="orbit-sat"></div>
-          <div class="orbit-core"><div><i data-lucide="${g.icon || 'circle'}"></i><span data-orbit-label>${esc(g.choices[idx].label)}</span></div></div>
+          <div class="orbit-core"><div><i data-lucide="${esc(g.icon || 'circle')}"></i><span data-orbit-label>${esc(g.choices[idx].label)}</span></div></div>
           ${g.choices.map((c, i) => `<div class="moon" style="--a:${i * step}deg"><label data-cursor="${esc(c.label)}">
-            <input type="radio" name="${gid}" value="${c.id}" ${i === idx ? 'checked' : ''}>
-            <span class="moon-body ${c.id === 'none' ? 'is-none' : ''}" style="--mc:${c.color}"></span>
+            <input type="radio" name="${gid}" value="${esc(c.id)}" ${i === idx ? 'checked' : ''}>
+            <span class="moon-body ${c.id === 'none' ? 'is-none' : ''}" style="--mc:${esc(c.color)}"></span>
             <span class="moon-name">${esc(c.label)}${c.price ? `<br>+${eur(c.price)}` : ''}</span>
           </label></div>`).join('')}
         </div>
-        <ul class="moon-list">${g.choices.map((c) => `<li><button type="button" data-moon="${gid}" data-v="${c.id}" aria-pressed="${c.id === sel}">${esc(c.label)}${price(c)}</button></li>`).join('')}</ul>
+        <ul class="moon-list">${g.choices.map((c) => `<li><button type="button" data-moon="${gid}" data-v="${esc(c.id)}" aria-pressed="${c.id === sel}">${esc(c.label)}${price(c)}</button></li>`).join('')}</ul>
       </div>`;
     } else if (g.type === 'toggle') {
       const idx = Math.max(0, g.choices.findIndex((c) => c.id === sel));
       body = `<div class="seg" data-seg="${gid}" style="--n:${g.choices.length};--i:${idx}"><span class="seg-thumb"></span>
-        ${g.choices.map((c) => `<label><input type="radio" name="${gid}" value="${c.id}" ${c.id === sel ? 'checked' : ''}>${esc(c.label)}${price(c)}</label>`).join('')}
+        ${g.choices.map((c) => `<label><input type="radio" name="${gid}" value="${esc(c.id)}" ${c.id === sel ? 'checked' : ''}>${esc(c.label)}${price(c)}</label>`).join('')}
       </div>`;
     } else {
       const multi = g.type === 'multi' || g.type === 'remove';
@@ -581,6 +664,14 @@
     </fieldset>`;
   }
 
+  // allergens: list = confirmed by the shop (may be empty), missing = not known
+  function allergyText(p) {
+    const ask = `ρώτησέ μας στο <a href="tel:${CFG.phoneTel}">${CFG.phoneDisplay}</a> πριν παραγγείλεις.`;
+    if (!Array.isArray(p.allergens)) return `<b>Αλλεργία ή δυσανεξία;</b> Μην τη γράψεις μόνο εδώ, ${ask}`;
+    const list = p.allergens.map((a) => ALLERGENS[a]).filter(Boolean).join(', ');
+    return `<b>Αλλεργιογόνα:</b> ${list ? esc(list) + '.' : 'κανένα από τα 14 της λίστας.'} ${p.opts.some((g) => g !== 'remove') ? 'Τα extra μπορεί να προσθέτουν κι άλλα. ' : ''}Για αλλεργία, ${ask}`;
+  }
+
   function renderEngineForm() {
     const p = Engine.p;
     let n = 0;
@@ -591,10 +682,12 @@
       h += groupHTML(p, gid, g, ++n);
     });
     h += `<div class="opt-group notes">
-      <div class="opt-head"><span class="opt-num">${pad(n + 1, 2)}</span><span class="opt-title">Chef notes</span><span class="opt-sub">Σημείωση για την κουζίνα</span></div>
-      <label class="sr-only" for="mNotes">Σημείωση</label>
-      <textarea id="mNotes" maxlength="200" placeholder="π.χ. κόψ' το στα δύο, extra τραγανό, σάλτσα στο πλάι…">${esc(Engine.notes)}</textarea>
-    </div>`;
+      <div class="opt-head"><span class="opt-num">${pad(n + 1, 2)}</span><span class="opt-title">Σημείωση</span></div>
+      <label class="sr-only" for="mNotes">Σημείωση για την παραγγελία</label>
+      <textarea id="mNotes" maxlength="200" aria-describedby="mNotesHint" placeholder="π.χ. κόψ' το στα δύο, σάλτσα στο πλάι…">${esc(Engine.notes)}</textarea>
+      <p class="notes-hint" id="mNotesHint">${hasWA ? 'Στέλνεται μαζί με την παραγγελία.' : 'Μπαίνει στη λίστα σου. Πες μας την στο τηλέφωνο ή γράψ\' την στο e-food / Wolt.'}</p>
+    </div>
+    <p class="allergy">${allergyText(p)}</p>`;
     mForm.innerHTML = h;
     mForm.scrollTop = 0;
     icons();
@@ -616,7 +709,7 @@
         fs.querySelector('.orbit').style.setProperty('--sel', `${idx * (360 / g.choices.length)}deg`);
         fs.querySelector('[data-orbit-label]').textContent = g.choices[idx].label;
         $$('[data-moon]', fs).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
-        const r = fs.querySelector(`input[value="${v}"]`); if (r) r.checked = true;
+        const r = fs.querySelector(`input[value="${CSS.escape(v)}"]`); if (r) r.checked = true;
       } else if (g.type === 'dial') {
         const idx = Math.max(0, g.choices.findIndex((c) => c.id === v));
         const dial = fs.querySelector('.dial');
@@ -628,9 +721,10 @@
         $$('.dial-opt', fs).forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.i) === idx)));
       }
     });
-    const unit = unitPrice(p.id, Engine.sel);
-    $('#mTotal').textContent = eur(unit * Engine.qty);
+    const total = eur(unitPrice(p.id, Engine.sel) * Engine.qty), before = $('#mTotal').textContent;
+    $('#mTotal').textContent = total;
     $('#mQty').textContent = Engine.qty;
+    if (Engine.ready && total !== before) $('#mStatus').textContent = `Ποσότητα ${Engine.qty}, σύνολο ${total}`;
   }
 
   function setDial(gid, idx) {
@@ -653,7 +747,7 @@
     const cat = catOf(p.cat);
     const modal = $('.modal', modalRoot);
     modal.style.setProperty('--c', p.bg);
-    $('#mNo').textContent = `No.${pad(p.no)} · ${RARITY[p.rarity || 'common']}`;
+    $('#mNo').textContent = `No.${pad(p.no)} · ${RARITY[p.rarity]}`;
     $('#mCat').textContent = `${cat.emoji} ${cat.label}`;
     $('#mTitle').textContent = p.name;
     $('#mDesc').textContent = p.desc;
@@ -661,9 +755,13 @@
     const stage = $('#mStage');
     stage.querySelector('.art')?.remove();
     stage.insertAdjacentHTML('beforeend', Art.render(p.art));
-    $('#mAddLabel').textContent = line ? 'Update order' : 'Add to order';
+    $('#mAddLabel').textContent = p.soldOut ? 'Εξαντλήθηκε' : line ? 'Αποθήκευση' : 'Προσθήκη';
+    $('#mAdd').disabled = !!p.soldOut;
+    $('#mStatus').textContent = '';
+    Engine.ready = false;
     renderEngineForm();
     syncEngine();
+    Engine.ready = true;
     openOverlay(modalRoot);
   }
 
@@ -741,30 +839,31 @@
   $('#mPlus').addEventListener('click', () => { Engine.qty = Math.min(99, Engine.qty + 1); Sound.play('tick'); syncEngine(); });
   $('#mAdd').addEventListener('click', () => {
     const p = Engine.p;
-    if (!p) return;
+    if (!p || p.soldOut) return;
     const sel = cleanSel(p, Engine.sel);
     const notes = Engine.notes.trim();
     const from = $('#mStage .art');
     if (Engine.editKey) {
       Cart.replace(Engine.editKey, p.id, sel, notes, Engine.qty);
-      toast(`${esc(p.name)} — ενημερώθηκε`, 'check');
+      toast(`${esc(p.name)}: ενημερώθηκε`, 'check');
     } else {
       Cart.add(p.id, sel, notes, Engine.qty);
-      toast(`${esc(p.name)} ×${Engine.qty} · στο tray σου!`);
+      toast(`${esc(p.name)} ×${Engine.qty} μπήκε στη λίστα σου`);
     }
     Sound.play('add');
     const wasEdit = !!Engine.editKey;
     closeOverlay(modalRoot);
-    if (!wasEdit) flyToCart(from, p.art); else renderBadges(true);
+    if (!wasEdit) flyToCart(from, p.art);
+    else { renderBadges(true); Drawer.focusLine(lineKey(p.id, sel, notes), '[data-edit]'); }
   });
 
   function quickAdd(id, btn) {
     const p = byId[id];
-    if (!p) return;
+    if (!p || p.soldOut) return;
     if (p.mustPick) { openEngine(id); return; }
     Cart.add(p.id, cleanSel(p, defaults(p)), '', 1);
     Sound.play('add');
-    toast(`${esc(p.name)} · στο tray σου!`);
+    toast(`${esc(p.name)} μπήκε στη λίστα σου`);
     const card = btn.closest('.card');
     flyToCart(card ? card.querySelector('.card-art .art') : btn, p.art);
   }
@@ -772,17 +871,41 @@
   /* ------------------------------------------------------------------ your tray (drawer) */
   const drawerRoot = $('#cartDrawer');
   const dBody = $('#dBody'), dFoot = $('#dFoot');
-  const Checkout = Object.assign(
-    { name: '', phone: '', street: '', floor: '', bell: '', area: '', payment: 'cash', comments: '', remember: false },
-    store.get('ob-details', {}),
-  );
+  const Checkout = { name: '', phone: '', street: '', floor: '', bell: '', area: '', payment: 'cash', comments: '', remember: false };
+  const savedDetails = store.get('ob-details', {});
+  Object.keys(Checkout).forEach((k) => { if (typeof savedDetails?.[k] === typeof Checkout[k]) Checkout[k] = savedDetails[k]; });
   const Drawer = {
     step: 'cart',
     isOpen: () => drawerRoot.classList.contains('is-open'),
-    open(step = 'cart') { this.step = step; this.render(); openOverlay(drawerRoot); },
-    close() { closeOverlay(drawerRoot); },
-    go(step) { this.step = step; this.render(); dBody.scrollTop = 0; },
+    open(step = 'cart') { this.step = step; $('#dStatus').textContent = ''; this.render(); openOverlay(drawerRoot); },
+    close() { closeOverlay(drawerRoot); Cart.news = []; },
+    go(step) {
+      this.step = step; this.render(); dBody.scrollTop = 0;
+      $('.drawer', drawerRoot).focus({ preventScroll: true });
+      this.say({ cart: 'Η λίστα σου', details: 'Πώς παραγγέλνεις', done: 'Έτοιμο' }[this.step]);
+    },
+    say(msg) { $('#dStatus').textContent = msg; },
+    // rendering replaces every button, so put the keyboard back on the one that was in use
     render() {
+      const at = document.activeElement, inside = drawerRoot.contains(at);
+      const key = inside && at.closest('.cline')?.dataset.key;
+      const attr = inside && ['data-inc', 'data-dec', 'data-edit', 'data-go', 'data-copy', 'data-clear'].find((a) => at.hasAttribute(a));
+      const radio = inside && at.type === 'radio' && at.name;
+      const place = key ? $$('.cline', dBody).findIndex((x) => x.dataset.key === key) : -1;
+      this.draw();
+      if (!inside || drawerRoot.contains(document.activeElement)) return;
+      if (key && this.focusLine(key, `[${attr}]`)) return;
+      const lines = $$('.cline', dBody);
+      const next = key && lines.length ? lines[Math.min(place, lines.length - 1)].querySelector('[data-dec]')
+        : radio ? $(`input[name="${radio}"]:checked`, dBody) : attr && !key ? $(`[${attr}]`, drawerRoot) : null;
+      (next || $('.drawer', drawerRoot)).focus({ preventScroll: true });
+    },
+    focusLine(key, what) {
+      const el = $$('.cline', dBody).find((x) => x.dataset.key === key)?.querySelector(what);
+      if (el) el.focus({ preventScroll: true });
+      return !!el;
+    },
+    draw() {
       if (this.step === 'details' && !Cart.lines.length) this.step = 'cart';
       const order = ['cart', 'details', 'done'];
       $$('.drawer-steps span', drawerRoot).forEach((s, i) => s.classList.toggle('is-on', i <= order.indexOf(this.step)));
@@ -793,26 +916,37 @@
     },
   };
 
+  // shown above both tray steps, because nothing on the page stops someone from ordering while we're shut
+  function closedHTML() {
+    const s = shopState();
+    if (s.open) return '';
+    const text = s.sure ? `<b>Είμαστε κλειστά τώρα.</b> ${s.next} Η λίστα σου μένει αποθηκευμένη.` : '<b>Δεν έχουμε επιβεβαιωμένο ωράριο για σήμερα.</b> Κάλεσέ μας πριν παραγγείλεις.';
+    return `<p class="tray-note tray-note--closed"><i data-lucide="clock"></i><span>${text}</span></p>`;
+  }
+  const allergyHTML = () => `<p class="tray-note"><i data-lucide="info"></i><span><b>Αλλεργία;</b> Πες μας το στο <a href="tel:${CFG.phoneTel}">${CFG.phoneDisplay}</a> πριν παραγγείλεις, όχι μόνο στις σημειώσεις.</span></p>`;
+
   function trackerHTML() {
     if (Cart.mode !== 'delivery') {
-      return `<div class="tracker is-free"><p class="tracker-msg"><i data-lucide="store"></i>Παραλαβή από ${esc(CFG.address)} — χωρίς κόστος delivery.</p></div>`;
+      return `<div class="tracker is-free"><p class="tracker-msg"><i data-lucide="store"></i><span>Παραλαβή από ${esc(CFG.address)}, ${esc(CFG.area)}. Την κλείνεις τηλεφωνικά.</span></p></div>`;
     }
     if (!known(CFG.freeDeliveryOver)) {
-      return `<div class="tracker is-free"><p class="tracker-msg"><i data-lucide="bike"></i>${hasWA ? 'Τα έξοδα delivery τα επιβεβαιώνει το κατάστημα.' : 'Το delivery γίνεται μέσω e-food — εκεί θα δεις έξοδα & ελάχιστη παραγγελία.'}</p></div>`;
+      return `<div class="tracker is-free"><p class="tracker-msg"><i data-lucide="bike"></i>${hasWA ? 'Τα έξοδα delivery τα επιβεβαιώνει το κατάστημα.' : 'Το delivery γίνεται από το e-food ή το Wolt. Εκεί θα δεις έξοδα και ελάχιστη παραγγελία.'}</p></div>`;
     }
     const sub = Cart.subtotal();
     const p = clamp(sub / CFG.freeDeliveryOver * 100, 0, 100);
     const left = CFG.freeDeliveryOver - sub;
     const free = left <= 0;
     return `<div class="tracker ${free ? 'is-free' : ''}">
-      <p class="tracker-msg"><i data-lucide="${free ? 'party-popper' : 'flame'}"></i>${free ? '<span>Free delivery <b>unlocked</b> — πάμε!</span>' : `<span>Βάλε ακόμα <b>${eur(left)}</b> για <b>ΔΩΡΕΑΝ</b> delivery</span>`}</p>
+      <p class="tracker-msg"><i data-lucide="${free ? 'party-popper' : 'flame'}"></i>${free ? '<span>Κέρδισες <b>δωρεάν</b> delivery!</span>' : `<span>Βάλε ακόμα <b>${eur(left)}</b> για <b>ΔΩΡΕΑΝ</b> delivery</span>`}</p>
       <div class="tracker-bar" style="--p:${p}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p)}" aria-label="Πρόοδος για δωρεάν delivery"><i></i><span class="rider"><i data-lucide="bike"></i></span></div>
     </div>`;
   }
 
   function totalsHTML() {
     const fee = Cart.fee();
-    const feeTxt = Cart.mode !== 'delivery' ? '<span>—</span>' : !known(CFG.deliveryFee) ? `<span>${hasWA ? 'κατόπιν επιβεβαίωσης' : 'στο e-food'}</span>` : fee ? `<span>${eur(fee)}</span>` : '<span class="free">ΔΩΡΕΑΝ</span>';
+    const feeTxt = Cart.mode !== 'delivery' ? '<span>—</span>' : !known(CFG.deliveryFee) ? `<span>κατόπιν επιβεβαίωσης</span>` : fee ? `<span>${eur(fee)}</span>` : '<span class="free">ΔΩΡΕΑΝ</span>';
+    // without WhatsApp nothing is charged here, so subtotal and total are the same number
+    if (!hasWA) return `<div class="totals"><div class="grand"><span>Σύνολο</span><span>${eur(Cart.total())}</span></div></div>`;
     return `<div class="totals">
       <div><span>Υποσύνολο</span><span>${eur(Cart.subtotal())}</span></div>
       <div><span>${Cart.mode === 'delivery' ? 'Delivery' : 'Παραλαβή'}</span>${feeTxt}</div>
@@ -822,22 +956,24 @@
 
   const belowMin = () => Cart.mode === 'delivery' && known(CFG.minOrder) && Cart.subtotal() < CFG.minOrder;
 
+  const newsHTML = () => (Cart.news.length ? `<div class="tray-note tray-note--news"><i data-lucide="info"></i><span><b>Άλλαξε κάτι από την τελευταία φορά</b>${Cart.news.map((n) => `<br>${esc(n)}`).join('')}</span></div>` : '');
+
   function renderCartStep() {
     if (!Cart.lines.length) {
       dBody.innerHTML = `<div class="cart-empty">
         ${Art.render({ kind: 'burger', seeds: true, cheese: true, over: ['pickles'], sauce: '#FF8A3D' })}
-        <b>Tray's empty</b>
-        <p>Το tray σου είναι άδειο. Πάμε να το γεμίσουμε;</p>
-      </div>`;
-      dFoot.innerHTML = `<a href="#menu" class="btn btn--block" data-drawer-nav><i data-lucide="utensils-crossed"></i> See the menu</a>`;
+        <b>Άδεια λίστα</b>
+        <p>Διάλεξε κάτι από το μενού και θα εμφανιστεί εδώ.</p>
+      </div>${newsHTML()}`;
+      dFoot.innerHTML = `<a href="#menu" class="btn btn--block" data-drawer-nav><i data-lucide="utensils-crossed"></i> Δες το μενού</a>`;
       return;
     }
     const modeIdx = Cart.mode === 'delivery' ? 0 : 1;
-    dBody.innerHTML = `
-      <div class="seg mode-switch" style="--n:2;--i:${modeIdx}" data-mode-switch>
+    dBody.innerHTML = `${closedHTML()}${newsHTML()}
+      <div class="seg mode-switch" role="radiogroup" aria-label="Τρόπος παραγγελίας" style="--n:2;--i:${modeIdx}" data-mode-switch>
         <span class="seg-thumb"></span>
-        <label><input type="radio" name="mode" value="delivery" ${modeIdx === 0 ? 'checked' : ''}>🛵 Delivery</label>
-        <label><input type="radio" name="mode" value="takeaway" ${modeIdx === 1 ? 'checked' : ''}>🏃 Take away</label>
+        <label><input type="radio" name="mode" value="delivery" ${modeIdx === 0 ? 'checked' : ''}><span aria-hidden="true">🛵</span> Delivery</label>
+        <label><input type="radio" name="mode" value="takeaway" ${modeIdx === 1 ? 'checked' : ''}><span aria-hidden="true">🏃</span> Παραλαβή</label>
       </div>
       ${trackerHTML()}
       <ul class="lines">${Cart.lines.map((l) => {
@@ -849,23 +985,24 @@
             <p class="line-name">${esc(p.name)}</p>
             ${d.length ? `<p class="line-opts">${esc(d.join(' · '))}</p>` : ''}
             ${l.notes ? `<p class="line-note">“${esc(l.notes)}”</p>` : ''}
-            <button type="button" class="line-edit" data-edit>Αλλαγή</button>
+            <button type="button" class="line-edit" data-edit aria-label="Αλλαγή: ${esc(p.name)}">Αλλαγή</button>
           </div>
           <div class="line-side">
             <span class="line-price">${eur(unitPrice(l.id, l.sel) * l.qty)}</span>
             <div class="stepper stepper--sm" role="group" aria-label="Ποσότητα ${esc(p.name)}">
-              <button type="button" data-dec aria-label="${l.qty === 1 ? 'Αφαίρεση' : 'Λιγότερα'}"><i data-lucide="${l.qty === 1 ? 'trash-2' : 'minus'}"></i></button>
-              <output>${l.qty}</output>
-              <button type="button" data-inc aria-label="Περισσότερα"><i data-lucide="plus"></i></button>
+              <button type="button" data-dec aria-label="${l.qty === 1 ? 'Αφαίρεση' : 'Λιγότερα'}: ${esc(p.name)}"><i data-lucide="${l.qty === 1 ? 'trash-2' : 'minus'}"></i></button>
+              <output aria-live="off">${l.qty}</output>
+              <button type="button" data-inc aria-label="Περισσότερα: ${esc(p.name)}"><i data-lucide="plus"></i></button>
             </div>
           </div>
         </li>`;
-      }).join('')}</ul>`;
+      }).join('')}</ul>
+      ${allergyHTML()}`;
     const warn = belowMin() ? `<p class="warn"><i data-lucide="triangle-alert"></i>Ελάχιστη παραγγελία για delivery: ${eur(CFG.minOrder)}</p>` : '';
     dFoot.innerHTML = `${totalsHTML()}${warn}
       <div class="foot-actions">
-        <button type="button" class="btn btn--block" data-go="details" ${belowMin() ? 'disabled' : ''}><i data-lucide="${hasWA ? 'map-pin' : 'arrow-right'}"></i> Συνέχεια · ${hasWA ? 'στοιχεία' : 'παραγγελία'}</button>
-        <button type="button" class="btn-icon" data-clear aria-label="Άδειασμα παραγγελίας" title="Άδειασμα παραγγελίας"><i data-lucide="trash-2"></i></button>
+        <button type="button" class="btn btn--block" data-go="details" ${belowMin() ? 'disabled' : ''}><i data-lucide="${hasWA ? 'map-pin' : 'arrow-right'}"></i> ${hasWA ? 'Συνέχεια · στοιχεία' : 'Πώς παραγγέλνω'}</button>
+        <button type="button" class="btn-icon" data-clear aria-label="Άδειασμα λίστας" title="Άδειασμα λίστας"><i data-lucide="trash-2"></i></button>
       </div>`;
   }
 
@@ -877,24 +1014,29 @@
     </label>`;
   }
 
-  // No WhatsApp number configured: the tray becomes a list to read out (pickup) or to rebuild on e-food (delivery).
+  // No WhatsApp number configured: the tray becomes a list to read out (pickup) or to rebuild on e-food / Wolt (delivery).
   function renderHandoffStep() {
     const delivery = Cart.mode === 'delivery';
     dBody.innerHTML = `
-      <button type="button" class="back-link" data-go="cart"><i data-lucide="arrow-left"></i> Πίσω στο tray</button>
+      <button type="button" class="back-link" data-go="cart"><i data-lucide="arrow-left"></i> Πίσω στη λίστα</button>
+      ${closedHTML()}
+      <p class="tray-note tray-note--unsent"><i data-lucide="triangle-alert"></i><span><b>Δεν έχει σταλεί ακόμα.</b> ${delivery ? 'Το κατάστημα δεν βλέπει αυτή τη λίστα. Η παραγγελία γίνεται στο e-food ή στο Wolt.' : 'Το κατάστημα δεν βλέπει αυτή τη λίστα. Η παραγγελία γίνεται όταν μας καλέσεις.'}</span></p>
       <div class="form">
-        <p class="form-section-title">// ${delivery ? 'Delivery μέσω e-food' : 'Παραλαβή από το κατάστημα'}</p>
-        <p class="handoff">${delivery
-          ? 'Η παραγγελία δεν στέλνεται αυτόματα από εδώ. Άνοιξε τη σελίδα μας στο e-food και βάλε τα ίδια — οι τιμές εκεί μπορεί να διαφέρουν.'
-          : `Κάλεσέ μας, διάβασέ μας τη λίστα και πέρνα να την πάρεις από ${esc(CFG.address)}, ${esc(CFG.area)}.`}</p>
         <details class="preview" open><summary>Η λίστα σου</summary><pre id="msgPreview"></pre></details>
-      </div>`;
-    const call = `<a class="btn ${delivery ? 'btn--bun btn--sm' : 'btn--pickle btn--block btn--lg'}" href="tel:${CFG.phoneTel}"><i data-lucide="phone"></i> ${CFG.phoneDisplay}</a>`;
+        <p class="form-section-title">// ${delivery ? 'Delivery από e-food ή Wolt' : 'Παραλαβή από το κατάστημα'}</p>
+        <ol class="handoff">${(delivery
+          ? ['Αντίγραψε τη λίστα ή κράτα τη σελίδα ανοιχτή.', 'Άνοιξε το κατάστημά μας στο e-food ή στο Wolt.', 'Βάλε τα ίδια στο καλάθι σου εκεί και ολοκλήρωσε την παραγγελία.']
+          : [`Κάλεσέ μας στο ${esc(CFG.phoneDisplay)}. Με ανοιχτή ακρόαση θα βλέπεις τη λίστα όσο μιλάμε.`, 'Διάβασέ μας τη λίστα. Θα σου πούμε τελική τιμή και ώρα.', `Πέρνα να την πάρεις από ${esc(CFG.address)}, ${esc(CFG.area)}.`]
+        ).map((x) => `<li>${x}</li>`).join('')}</ol>
+        ${SHOP.priceNote ? `<p class="price-note">${esc(SHOP.priceNote)}</p>` : ''}
+      </div>
+      ${allergyHTML()}`;
+    const call = `<a class="btn ${delivery ? 'btn--bun btn--sm' : 'btn--pickle btn--block btn--lg'}" href="tel:${CFG.phoneTel}"><i data-lucide="phone"></i> ${delivery ? '' : 'Κάλεσε '}${CFG.phoneDisplay}</a>`;
     const copy = '<button type="button" class="btn btn--bun btn--sm" data-copy><i data-lucide="copy"></i> Αντιγραφή</button>';
     dFoot.innerHTML = `${totalsHTML()}
       <div class="foot-actions three">
         ${delivery
-          ? `<a class="btn btn--pickle btn--block btn--lg" href="${esc(CFG.efoodUrl)}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Άνοιξε το e-food</a><div class="row">${call}${copy}</div>`
+          ? `<div class="row"><a class="btn btn--pickle" href="${esc(CFG.efoodUrl)}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> e-food</a><a class="btn btn--pickle" href="${esc(CFG.woltUrl)}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> Wolt</a></div><div class="row">${call}${copy}</div>`
           : `${call}<div class="row row--one">${copy}</div>`}
       </div>`;
     updatePreview();
@@ -905,17 +1047,18 @@
     const delivery = Cart.mode === 'delivery';
     const payIdx = Checkout.payment === 'card' ? 1 : 0;
     dBody.innerHTML = `
-      <button type="button" class="back-link" data-go="cart"><i data-lucide="arrow-left"></i> Πίσω στο tray</button>
+      <button type="button" class="back-link" data-go="cart"><i data-lucide="arrow-left"></i> Πίσω στη λίστα</button>
+      ${closedHTML()}
       <form class="form" id="coForm" novalidate>
-        <p class="form-section-title">// Who's eating</p>
+        <p class="form-section-title">// Ποιος τρώει</p>
         ${field('name', 'Ονοματεπώνυμο', { required: true, auto: 'name', err: 'Συμπλήρωσε το όνομά σου' })}
         ${field('phone', 'Κινητό', { required: true, type: 'tel', auto: 'tel', mode: 'tel', placeholder: '69x xxx xxxx', err: 'Βάλε ένα έγκυρο τηλέφωνο (10 ψηφία)' })}
         ${delivery ? `
-          <p class="form-section-title">// Drop-off</p>
+          <p class="form-section-title">// Διεύθυνση</p>
           ${field('street', 'Οδός & αριθμός', { required: true, auto: 'street-address', placeholder: 'π.χ. Καραΐσκου 12', err: 'Χρειαζόμαστε διεύθυνση για το delivery' })}
           <div class="row2">${field('floor', 'Όροφος', { placeholder: 'π.χ. 2ος' })}${field('bell', 'Κουδούνι', { placeholder: 'π.χ. Παπαδόπουλος' })}</div>
           ${field('area', 'Περιοχή', { auto: 'address-level2', placeholder: `π.χ. ${CFG.area}` })}` : ''}
-        <p class="form-section-title">// Payment</p>
+        <p class="form-section-title">// Πληρωμή</p>
         <div class="seg mode-switch" style="--n:2;--i:${payIdx}" data-pay-switch>
           <span class="seg-thumb"></span>
           <label><input type="radio" name="payment" value="cash" ${payIdx === 0 ? 'checked' : ''}>💶 Μετρητά</label>
@@ -939,14 +1082,14 @@
   function renderDoneStep() {
     dBody.innerHTML = `<div class="done">
       <div class="badge-ok"><i data-lucide="check"></i></div>
-      <b>Order<br>fired!</b>
-      <p>Άνοιξε το WhatsApp με την παραγγελία σου έτοιμη — πάτα «Αποστολή» εκεί για να φτάσει στην κουζίνα. Αν δεν άνοιξε, κάλεσέ μας στο <a href="tel:${CFG.phoneTel}" style="color:var(--mustard);font-weight:800">${CFG.phoneDisplay}</a>.</p>
+      <b>Ένα βήμα<br>ακόμα</b>
+      <p>Άνοιξε το WhatsApp με την παραγγελία σου έτοιμη. Πάτα «Αποστολή» εκεί για να φτάσει στην κουζίνα. Αν δεν άνοιξε, κάλεσέ μας στο <a href="tel:${CFG.phoneTel}" style="color:var(--mustard);font-weight:800">${CFG.phoneDisplay}</a>.</p>
     </div>`;
     dFoot.innerHTML = `<div class="foot-actions three">
-      <button type="button" class="btn btn--block" data-new-order><i data-lucide="sparkles"></i> Στάλθηκε — νέα παραγγελία</button>
+      <button type="button" class="btn btn--block" data-new-order><i data-lucide="sparkles"></i> Στάλθηκε, νέα παραγγελία</button>
       <div class="row">
         <button type="button" class="btn btn--bun btn--sm" data-resend><i data-lucide="send"></i> Ξανά WhatsApp</button>
-        <button type="button" class="btn btn--bun btn--sm" data-go="cart"><i data-lucide="arrow-left"></i> Tray</button>
+        <button type="button" class="btn btn--bun btn--sm" data-go="cart"><i data-lucide="arrow-left"></i> Λίστα</button>
       </div>
     </div>`;
   }
@@ -956,8 +1099,9 @@
     const L = [];
     const hr = '━━━━━━━━━━━━━━';
     if (!hasWA) {
+      L.push(`${CFG.name}: ${delivery ? 'delivery' : 'παραλαβή από το κατάστημα'}`, '');
       Cart.lines.forEach((l) => {
-        L.push(`${l.qty}× ${byId[l.id].name} — ${eur(unitPrice(l.id, l.sel) * l.qty)}`);
+        L.push(`${l.qty}× ${byId[l.id].name}: ${eur(unitPrice(l.id, l.sel) * l.qty)}`);
         describe(l.id, l.sel).forEach((d) => L.push(`   ↳ ${d}`));
         if (l.notes) L.push(`   ✎ ${l.notes}`);
       });
@@ -1044,15 +1188,16 @@
     }
   }
 
+  const sayQty = (l) => Drawer.say(`${byId[l.id].name}: ${l.qty || 'αφαιρέθηκε'}. Σύνολο ${eur(Cart.total())}`);
   drawerRoot.addEventListener('click', (e) => {
     const t = e.target;
     const line = t.closest('.cline');
-    if (t.closest('[data-inc]') && line) { const l = Cart.lines.find((x) => x.key === line.dataset.key); if (l) { Cart.setQty(l.key, l.qty + 1); Sound.play('tick'); } return; }
-    if (t.closest('[data-dec]') && line) { const l = Cart.lines.find((x) => x.key === line.dataset.key); if (l) { Cart.setQty(l.key, l.qty - 1); Sound.play('tick'); renderBadges(); } return; }
+    if (t.closest('[data-inc]') && line) { const l = Cart.lines.find((x) => x.key === line.dataset.key); if (l) { Cart.setQty(l.key, l.qty + 1); Sound.play('tick'); sayQty(l); } return; }
+    if (t.closest('[data-dec]') && line) { const l = Cart.lines.find((x) => x.key === line.dataset.key); if (l) { Cart.setQty(l.key, l.qty - 1); Sound.play('tick'); sayQty(l); } return; }
     if (t.closest('[data-edit]') && line) { const l = Cart.lines.find((x) => x.key === line.dataset.key); if (l) openEngine(l.id, l); return; }
     const go = t.closest('[data-go]');
     if (go) { if (go.dataset.go === 'details' && belowMin()) return; Sound.play('click'); Drawer.go(go.dataset.go); return; }
-    if (t.closest('[data-clear]')) { if (confirm('Άδειασμα της παραγγελίας;')) { Cart.clear(); Sound.play('close'); } return; }
+    if (t.closest('[data-clear]')) { if (confirm('Να αδειάσει η λίστα σου;')) { Cart.clear(); Sound.play('close'); } return; }
     if (t.closest('[data-send]') || t.closest('[data-resend]')) { if (t.closest('[data-resend]')) { Drawer.go('details'); } sendWhatsApp(); return; }
     if (t.closest('[data-copy]')) { copyOrder(); return; }
     if (t.closest('[data-new-order]')) { Cart.clear(); Drawer.go('cart'); Drawer.close(); toast('Έτοιμοι για τον επόμενο γύρο', 'sparkles'); return; }
@@ -1095,6 +1240,7 @@
     if (qa) { e.preventDefault(); quickAdd(qa.dataset.quick, qa); return; }
     const oc = e.target.closest('[data-open-cart]');
     if (oc) { e.preventDefault(); Drawer.open('cart'); return; }
+    if (e.target.closest('[data-order-now]')) { e.preventDefault(); if (Cart.count()) Drawer.open('cart'); else scrollToEl($('#menu')); return; }
     const cl = e.target.closest('[data-close]');
     if (cl) { const ov = cl.closest('.overlay-root'); if (ov) closeOverlay(ov); return; }
     const a = e.target.closest('a[href^="#"]');
@@ -1104,7 +1250,7 @@
         e.preventDefault();
         scrollToEl(target);
         Sound.play('click');
-        if (a.classList.contains('skip-link')) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
+        if (e.detail === 0) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
       }
     }
   });
@@ -1127,45 +1273,73 @@
   }
   const toMins = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
-  function renderStatus() {
+  const DAYS = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
+  const okTime = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+  // opening windows n days from today: [] = closed, null = unknown
+  function dayAt(n, date) {
+    const d = new Date(date + n * 864e5), key = d.toISOString().slice(0, 10);
+    const special = Object.hasOwn(HOURS.special, key);
+    const list = special ? HOURS.special[key] : (HOURS.week[d.getUTCDay()] || []);
+    const valid = Array.isArray(list) && list.every((h) => Array.isArray(h) && okTime(h[0]) && okTime(h[1]));
+    // a window whose closing time is before its opening time runs past midnight
+    const wins = valid ? list.map((h) => { const o = toMins(h[0]), c = toMins(h[1]); return { o, c, h, overnight: c <= o }; }).sort((a, b) => a.o - b.o) : null;
+    return { wd: d.getUTCDay(), key, label: `${d.getUTCDate()}/${d.getUTCMonth() + 1}`, special, wins };
+  }
+  function shopState() {
     const { date, mins } = athensNow();
-    // opening windows n days from today: [] = closed, null = unknown
-    const dayAt = (n) => {
-      const d = new Date(date + n * 864e5), key = d.toISOString().slice(0, 10), sp = CFG.specialHours || {};
-      const special = key in sp;
-      const list = special ? sp[key] : (CFG.hours[d.getUTCDay()] || []);
-      // a window whose closing time is before its opening time runs past midnight
-      const wins = list && list.map((h) => { const o = toMins(h[0]), c = toMins(h[1]); return { o, c, h, overnight: c <= o }; });
-      return { wd: d.getUTCDay(), label: `${d.getUTCDate()}/${d.getUTCMonth() + 1}`, special, wins };
-    };
-    const today = dayAt(0);
-    const cur = (dayAt(-1).wins || []).find((w) => w.overnight && mins < w.c)
+    const today = dayAt(0, date);
+    const cur = (dayAt(-1, date).wins || []).find((w) => w.overnight && mins < w.c)
       || (today.wins || []).find((w) => mins >= w.o && (w.overnight || mins < w.c));
-    const later = (today.wins || []).find((w) => mins < w.o);
-    const open = !!cur;
-    let text;
-    if (open) text = `Open now · έως ${cur.h[1]}`;
-    else if (!today.wins) text = 'Κάλεσε για ωράριο';
-    else if (later) text = `Closed · ανοίγει ${later.h[0]}`;
-    else {
-      const abbr = ['Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ'];
-      const n = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((i) => { const w = dayAt(i).wins; return !w || w.length; });
-      const next = n && dayAt(n);
-      text = next && next.wins ? `Closed · ${n === 1 ? 'αύριο' : abbr[next.wd]} ${next.wins[0].h[0]}` : 'Closed';
-    }
+    const week = [0, 1, 2, 3, 4, 5, 6].map((n) => dayAt(n, date));
+    if (cur) return { open: true, sure: true, text: `Ανοιχτά · έως ${cur.h[1]}`, week };
+    if (!today.wins) return { open: false, sure: false, text: 'Κάλεσε για ωράριο', week };
+    const later = today.wins.find((w) => mins < w.o);
+    if (later) return { open: false, sure: true, text: `Κλειστά · ανοίγει ${later.h[0]}`, next: `Ανοίγουμε σήμερα στις ${later.h[0]}.`, week };
+    const abbr = ['Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ'];
+    const n = Array.from({ length: 30 }, (_, i) => i + 1).find((i) => { const w = dayAt(i, date).wins; return !w || w.length; });
+    const day = n && dayAt(n, date);
+    if (!day || !day.wins) return { open: false, sure: true, text: 'Κλειστά', next: 'Κάλεσέ μας για το πότε ανοίγουμε ξανά.', week };
+    const from = day.wins[0].h[0];
+    return {
+      open: false, sure: true, week,
+      text: `Κλειστά · ${n === 1 ? 'αύριο' : n < 7 ? abbr[day.wd] : day.label} ${from}`,
+      next: `Ανοίγουμε ${n === 1 ? 'αύριο' : `${DAYS[day.wd]} ${day.label}`} στις ${from}.`,
+    };
+  }
+
+  let lastStatus = '';
+  function renderStatus() {
+    const s = shopState();
     $$('[data-status]').forEach((el) => {
-      el.classList.toggle('is-closed', !open);
-      const t = el.querySelector('[data-status-text]'); if (t) t.textContent = text;
+      el.classList.remove('is-unknown');
+      el.classList.toggle('is-closed', !s.open);
+      const t = el.querySelector('[data-status-text]'); if (t) t.textContent = s.text;
     });
     // the table covers today and the next six days, so special dates replace the weekly hours
-    const names = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
-    const week = [0, 1, 2, 3, 4, 5, 6].map(dayAt);
-    const cell = (w) => !w ? 'Κάλεσε μας' : w.length ? w.map((x) => `<span>${x.h.join(' – ')}</span>`).join('') : 'Κλειστά';
+    const cell = (w) => !w ? 'Κάλεσέ μας' : w.length ? w.map((x) => `<span>${x.h.join(' – ')}</span>`).join('') : 'Κλειστά';
     const tb = $('#hours tbody');
-    if (tb) tb.innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => week.find((x) => x.wd === d))
-      .map((x) => `<tr class="${x === week[0] ? 'is-today' : ''}"><td>${names[x.wd]}${x.special ? ` <small>${x.label}</small>` : ''}</td><td>${cell(x.wins)}</td></tr>`).join('');
+    if (tb) tb.innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => s.week.find((x) => x.wd === d))
+      .map((x) => `<tr class="${x === s.week[0] ? 'is-today' : ''}"${x === s.week[0] ? ' aria-current="date"' : ''}><th scope="row">${DAYS[x.wd]}${x.special ? ` <small>${x.label}</small>` : ''}</th><td>${cell(x.wins)}</td></tr>`).join('');
     const note = $('#hoursNote');
-    if (note) note.hidden = !week.some((x) => x.special);
+    if (note) note.hidden = !s.week.some((x) => x.special);
+    if (lastStatus && lastStatus !== s.text && Drawer.isOpen()) Drawer.render();
+    lastStatus = s.text;
+  }
+
+  // Search engines read the hours and the menu from here.
+  function structuredData() {
+    const el = $('#ld');
+    if (!el) return;
+    try {
+      const ld = JSON.parse(el.textContent), names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const spec = (h, more) => ({ '@type': 'OpeningHoursSpecification', opens: h[0], closes: h[1] === '00:00' ? '23:59' : h[1], ...more });
+      ld.openingHoursSpecification = Object.entries(HOURS.week).flatMap(([d, list]) => (Array.isArray(list) ? list : []).map((h) => spec(h, { dayOfWeek: `https://schema.org/${names[d]}` })));
+      ld.specialOpeningHoursSpecification = Object.entries(HOURS.special).filter(([, list]) => Array.isArray(list))
+        .flatMap(([day, list]) => (list.length ? list : [['00:00', '00:00']]).map((h) => ({ ...spec(h, { validFrom: day, validThrough: day }), ...(list.length ? {} : { closes: '00:00' }) })));
+      const offer = (p) => ({ '@type': 'Offer', price: p.price.toFixed(2), priceCurrency: 'EUR', availability: `https://schema.org/${p.soldOut ? 'OutOfStock' : 'InStock'}` });
+      ld.hasMenu = { '@type': 'Menu', url: `${ld.url}#menu`, inLanguage: 'el', hasMenuSection: CATS.map((c) => ({ '@type': 'MenuSection', name: c.label, hasMenuItem: products.filter((p) => p.cat === c.id).map((p) => ({ '@type': 'MenuItem', name: p.name, description: p.desc, offers: offer(p) })) })).filter((s) => s.hasMenuItem.length) };
+      el.textContent = JSON.stringify(ld).replace(/</g, '\\u003c');
+    } catch { /* leave the static block as it is */ }
   }
 
   const CFG_FMT = { rating: (n) => n.toFixed(1), minOrder: eurShort, freeDeliveryOver: eurShort, deliveryFee: eurShort };
@@ -1179,16 +1353,19 @@
       el.textContent = CFG_FMT[k] ? CFG_FMT[k](CFG[k]) : CFG[k];
       if (el.hasAttribute('data-count')) el.dataset.count = CFG[k];
     });
-    $$('[data-cat-count]').forEach((el) => { el.textContent = el.dataset.count = MENU.filter((m) => m.cat === el.dataset.catCount).length; });
+    $$('[data-cat-count]').forEach((el) => { el.textContent = el.dataset.count = MENU.filter((m) => el.dataset.catCount === 'all' || m.cat === el.dataset.catCount).length; });
+    $$('[data-price-note]').forEach((el) => { el.textContent = SHOP.priceNote || ''; el.hidden = !SHOP.priceNote; });
+    const legal = [SHOP.legalName, SHOP.vat && `ΑΦΜ ${SHOP.vat}`, SHOP.gemi && `Αρ. ΓΕΜΗ ${SHOP.gemi}`, SHOP.email].filter(Boolean);
+    $$('[data-legal]').forEach((el) => { el.querySelector('p').textContent = legal.join(' · '); el.hidden = !legal.length; });
     $$('[data-tel]').forEach((el) => { el.href = 'tel:' + CFG.phoneTel; });
     $$('[data-instagram]').forEach((el) => { el.href = `https://www.instagram.com/${CFG.instagram}/`; if (el.textContent.trim().startsWith('@')) el.textContent = '@' + CFG.instagram; });
     $$('[data-efood]').forEach((el) => { el.href = CFG.efoodUrl; });
     $$('[data-wolt]').forEach((el) => { el.href = CFG.woltUrl; });
-    $$('[data-order-how]').forEach((el) => { el.textContent = hasWA ? 'Send via WhatsApp' : 'Call or e-food'; });
+    $$('[data-order-how]').forEach((el) => { el.textContent = hasWA ? 'Στείλε την στο WhatsApp' : 'Κάλεσε ή άνοιξε e-food / Wolt'; });
     if (!hasWA) {
       const steps = $('.drawer-steps');
       steps.classList.add('is-short');
-      steps.querySelector('[data-step="details"]').textContent = '02 · Order';
+      steps.querySelector('[data-step="details"]').textContent = '02 · Παραγγελία';
       steps.querySelector('[data-step="done"]').remove();
     }
     $$('[data-maps]').forEach((el) => { el.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(CFG.mapsQuery); });
@@ -1273,7 +1450,7 @@
     s += `<line x1="200" y1="0" x2="200" y2="400" stroke="${M}" stroke-opacity=".22"/><line x1="0" y1="200" x2="400" y2="200" stroke="${M}" stroke-opacity=".22"/>`;
     s += `<text x="200" y="22" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" fill="${M}">N</text>`;
     [[96, 118], [292, 96], [318, 250], [120, 300], [250, 330], [70, 220]].forEach(([x, y], i) => {
-      s += `<circle cx="${x}" cy="${y}" r="4" fill="#E63326"><animate attributeName="opacity" values="0;1;0" dur="4s" begin="${i * 0.6}s" repeatCount="indefinite"/></circle>`;
+      s += `<circle cx="${x}" cy="${y}" r="4" fill="#E63326" class="map-dot" style="animation-delay:${(i * 0.6).toFixed(1)}s"/>`;
     });
     svg.innerHTML = s;
   }
@@ -1289,6 +1466,24 @@
       track.appendChild(span.cloneNode(true));
       track.dataset.built = '1';
     });
+  }
+
+  /* ------------------------------------------------------------------ pause button, and nothing moves off screen */
+  const Motion = {
+    off: store.get('ob-motion', '') === 'off',
+    subs: [],
+    onChange(fn) { this.subs.push(fn); },
+    set(off) {
+      this.off = off;
+      root.classList.toggle('motion-off', off);
+      const b = $('#motionBtn'), label = off ? 'Συνέχεια κίνησης' : 'Παύση κίνησης';
+      if (b) { b.setAttribute('aria-label', label); b.title = label; b.classList.toggle('is-off', off); }
+      this.subs.forEach((f) => f());
+    },
+  };
+  function pauseOffscreen() {
+    const io = new IntersectionObserver((ens) => ens.forEach((en) => en.target.classList.toggle('is-away', !en.isIntersecting)), { rootMargin: '200px' });
+    $$('.hero, .ticker, .stats, .manifesto, .anatomy, .engine-promo, .coords, .footer-marquee, #grid .card').forEach((el) => io.observe(el));
   }
 
   /* ------------------------------------------------------------------ hero */
@@ -1311,7 +1506,7 @@
     if (!reduced) {
       const lit = $$('.hero-title .line-3 .ch');
       setInterval(() => {
-        if (document.hidden || window.scrollY > window.innerHeight) return;
+        if (document.hidden || Motion.off || window.scrollY > window.innerHeight) return;
         const c = lit[Math.floor(Math.random() * lit.length)];
         if (!c) return;
         c.style.setProperty('--hc', HOT[Math.floor(Math.random() * HOT.length)]);
@@ -1326,7 +1521,7 @@
     const cv = $('#embers');
     if (!cv) return;
     const ctx = cv.getContext('2d');
-    let w = 0, h = 0, dpr = 1, parts = [], mx = 0, my = 0, visible = true;
+    let w = 0, h = 0, dpr = 1, parts = [], mx = 0, my = 0, visible = true, running = false;
     const colors = ['#FFC526', '#FF8A1F', '#E63326', '#FFE9B0'];
     const spawn = (p, anywhere) => Object.assign(p, {
       x: Math.random() * w,
@@ -1348,9 +1543,12 @@
     resize();
     window.addEventListener('resize', resize);
     $('.hero').addEventListener('pointermove', (e) => { mx = e.clientX / w - 0.5; my = e.clientY / h - 0.5; });
-    new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(cv);
+    const start = () => { if (!running && visible && !Motion.off) { running = true; requestAnimationFrame(draw); } };
+    new IntersectionObserver((ens) => { visible = ens[ens.length - 1].isIntersecting; start(); }).observe(cv);
+    Motion.onChange(start);
     const draw = (time) => {
-      if (visible) {
+      running = false;
+      {
         ctx.clearRect(0, 0, w, h);
         ctx.globalCompositeOperation = 'lighter';
         for (const p of parts) {
@@ -1373,8 +1571,9 @@
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;
       }
-      if (!reduced) requestAnimationFrame(draw);
+      if (!reduced) start();
     };
+    running = true;
     requestAnimationFrame(draw);
   }
 
@@ -1654,8 +1853,8 @@
     if (!el) { done(); return; }
     const count = $('#preCount');
     let seen = false;
-    try { seen = sessionStorage.getItem('pg-seen') === '1'; sessionStorage.setItem('pg-seen', '1'); } catch { /* storage unavailable */ }
-    const minDur = reduced ? 200 : seen ? 650 : 1500;
+    try { seen = sessionStorage.getItem('ob-seen') === '1'; sessionStorage.setItem('ob-seen', '1'); } catch { /* storage unavailable */ }
+    const minDur = reduced || seen ? 0 : 350;
     const t0 = performance.now();
     let loaded = document.readyState === 'complete';
     window.addEventListener('load', () => { loaded = true; });
@@ -1664,11 +1863,11 @@
       if (finished) return;
       finished = true;
       el.classList.add('is-done');
-      setTimeout(() => { el.remove(); }, 1300);
+      setTimeout(() => { el.remove(); }, 900);
       done();
     };
     const tick = (t) => {
-      const k = clamp((t - t0) / minDur, 0, 1);
+      const k = minDur ? clamp((t - t0) / minDur, 0, 1) : 1;
       const shown = loaded ? k : Math.min(k, 0.9);
       el.style.setProperty('--p', (shown * 100).toFixed(1) + '%');
       count.textContent = pad(Math.round(shown * 100));
@@ -1676,7 +1875,7 @@
       else requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    setTimeout(finish, 4500); // never block the page
+    setTimeout(finish, 2500); // never block the page
   }
 
   /* ------------------------------------------------------------------ boot */
@@ -1700,12 +1899,15 @@
     Sound.set(on);
     e.currentTarget.classList.toggle('sound-on', on);
     e.currentTarget.setAttribute('aria-pressed', String(on));
-    toast(on ? 'Sound: ON' : 'Sound: OFF', on ? 'volume-2' : 'volume-x');
+    toast(on ? 'Ήχος: ναι' : 'Ήχος: όχι', on ? 'volume-2' : 'volume-x');
   });
+  if (reduced) $('#motionBtn').hidden = true;
+  $('#motionBtn').addEventListener('click', () => { store.set('ob-motion', Motion.off ? 'on' : 'off'); Motion.set(!Motion.off); });
   document.addEventListener('click', (e) => {
     if (e.target.closest('.btn, .filter, .btn-icon, .chip, .cart-btn') && !e.target.closest('[data-customize], [data-quick], [data-open-cart], #mAdd, #soundBtn, .filter')) Sound.play('click');
   });
 
+  Motion.set(Motion.off);
   initLenis();
   hydrateStatic();
   splitHero();
@@ -1715,7 +1917,11 @@
   renderBadges();
   renderStatus();
   setInterval(renderStatus, 60_000);
+  structuredData();
   icons();
+  // from here on the page works: whatever fails below is decoration
+  window.OB_READY = true;
+  root.classList.remove('boot-failed');
   embers();
   heroParallax();
   cursor();
@@ -1724,6 +1930,7 @@
   counters();
   reveals();
   navBehaviour();
+  pauseOffscreen();
   preloader(heroIntro);
 
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
