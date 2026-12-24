@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ioannisbekas.github.io/patty-gang/sitemap.xml
+Sitemap: https://ioannisbekas.github.io/only-buns/sitemap.xml

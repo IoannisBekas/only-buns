@@ -9,7 +9,7 @@
   'use strict';
   if (window.top !== window.self) { document.body.textContent = 'Άνοιξε τη διαχείριση σε δική της καρτέλα.'; return; }
 
-  const REPO = { owner: 'IoannisBekas', name: 'patty-gang', branch: 'main', file: 'assets/js/products.js' };
+  const REPO = { owner: 'IoannisBekas', name: 'only-buns', branch: 'main', file: 'assets/js/products.js' };
   const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
   const KEY_STORE = 'ob-admin-key', DRAFT_STORE = 'ob-admin-draft';
   const CATS = window.SHOP_CATEGORIES, ALLERGENS = window.SHOP_ALLERGENS, Art = window.Art;

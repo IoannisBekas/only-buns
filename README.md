@@ -1,6 +1,6 @@
 # Only Buns
 
-Website of **Only Buns**, a smashed-burger shop at Λεωφ. 28ης Οκτωβρίου 34, Νίκαια (211 110 4463): https://ioannisbekas.github.io/patty-gang/
+Website of **Only Buns**, a smashed-burger shop at Λεωφ. 28ης Οκτωβρίου 34, Νίκαια (211 110 4463): https://ioannisbekas.github.io/only-buns/
 
 A static site with no build step and no server: plain HTML, CSS and JavaScript. Every file it needs, fonts and libraries included, is in this repository, so opening the page contacts nobody but the host.
 
